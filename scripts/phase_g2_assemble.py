@@ -51,12 +51,12 @@ for v,c,o in jobs:
 for stale in ('rockingham_oval_surface.dae','rockingham_oval_collision.dae'):
     p=SH+stale
     if os.path.exists(p):os.remove(p)
-for pn in ('rockingham_pine','rockingham_pine2'):      # raw model written by phase_e2; restructure it (keep a source copy)
+for pn in ('rockingham_pine','rockingham_pine2','rockingham_shrub','rockingham_shrub2','rockingham_tuft'):      # raw model written by phase_e2; restructure it (keep a source copy)
     fp=L+f'art/forest/{pn}.dae'
     if 'base00' not in open(fp).read():shutil.copy(fp,SRC+pn+'.dae')
     build_dae(SRC+pn+'.dae',None,fp,pn)
 # ------------------------------------------------------------------ 2. textures -> PNG, materials -> levels/rockingham/main.materials.json
-TD=L+'art/textures/';SETS={'asphalt':'Road012A','asphalt_old':'Asphalt026C','cap':'Grass006','concrete':'Concrete034','building_wall':'Concrete048','roof':'CorrugatedSteel009','grandstand':'CorrugatedSteel007A','dirt_road':'Gravel023'}
+TD=L+'art/textures/';SETS={'asphalt':'Asphalt010','asphalt_old':'Asphalt015','cap':'Grass006','pine_bark':'Bark012','concrete':'Concrete034','building_wall':'Concrete048','roof':'CorrugatedSteel009','grandstand':'CorrugatedSteel007A','dirt_road':'Ground079S'}
 for f in glob.glob(TD+'*.jpg'):os.remove(f)
 for nm,sid in SETS.items():
     for suffix,tag,mode in (('Color','color','RGB'),('NormalDX','normal','RGB'),('Roughness','data','L')):
@@ -72,30 +72,39 @@ def flat(nm,col,rough=1.0):
 def tex(nm,f,**kw):
     d={"name":nm,"class":"Material","mapTo":nm,"version":1.5,"Stages":[dict({"baseColorMap":P+f,"metallicFactor":0.0,"roughnessFactor":0.8},**kw),{},{},{}]};return d
 M={}
-for nm,met in (('asphalt',0),('asphalt_old',0),('cap',0),('concrete',0),('building_wall',0),('roof',0.6),('grandstand',0.6),('dirt_road',0)):M['rockingham_'+nm]=pbr('rockingham_'+nm,met)
-M['rockingham_fence']=tex('rockingham_fence','rockingham_fence.color.png',alphaRef=110,alphaTest=True,metallicFactor=0.8)
-M['rockingham_fence'].update(alphaTest=True,alphaRef=110,doubleSided=True,translucent=False)   # alphaTest/doubleSided key spellings are not in the public docs: unverified in game
+for nm,met in (('asphalt',0),('asphalt_old',0),('cap',0),('pine_bark',0),('concrete',0),('building_wall',0),('roof',0.6),('grandstand',0.6),('dirt_road',0)):M['rockingham_'+nm]=pbr('rockingham_'+nm,met)
 for nm_ in ('office','shed','block'):M['rockingham_facade_'+nm_]=tex('rockingham_facade_'+nm_,'rockingham_facade_'+nm_+'.color.png')
 M['rockingham_roof_flat']=flat('rockingham_roof_flat',[0.48,0.48,0.5],0.9)
 M['rockingham_startline']=tex('rockingham_startline','rockingham_startline.color.png')
 M['rockingham_clear']=tex('rockingham_clear','rockingham_clear.color.png',translucent=True);M['rockingham_clear']['translucent']=True
 M['rockingham_seats']=tex('rockingham_seats','rockingham_seats.color.png')
-M['rockingham_pine_bark']=flat('rockingham_pine_bark',[0.28,0.2,0.14])
-M['rockingham_pine_needles']=tex('rockingham_pine_needles','rockingham_pine_needles.color.png',alphaRef=110,alphaTest=True);M['rockingham_pine_needles'].update(alphaTest=True,alphaRef=110,doubleSided=True,translucent=False)
+# alpha-cut materials: the texture's alpha channel is split into a grayscale opacityMap (BeamNG v1.5 `opacityMap`, per docs) + RGB colour
+def alpha_mat(nm,ref=110):
+    f=TD+nm+'.color.png';im=Image.open(f)
+    if im.mode=='RGBA':
+        im.convert('RGB').save(f);im.getchannel('A').save(TD+nm+'.data_o.png')
+    d=tex(nm,nm+'.color.png',alphaRef=ref);d['Stages'][0]['opacityMap']=P+nm+'.data_o.png'
+    d.update(alphaTest=True,alphaRef=ref,doubleSided=True,translucent=False,castShadows=True);return d
+for nm_ in ('rockingham_fence','rockingham_pine_needles','rockingham_shrub','rockingham_tuft'):
+    if os.path.exists(TD+nm_+'.color.png'):M[nm_]=alpha_mat(nm_)
 for nm_,col_ in (('rockingham_line_white',[0.92,0.92,0.9]),('rockingham_line_yellow',[0.9,0.68,0.05]),('rockingham_steel',[0.55,0.56,0.58]),('rockingham_fence_post',[0.35,0.36,0.38])):M[nm_]=flat(nm_,col_,0.6)
 json.dump(M,open(L+'main.materials.json','w'),indent=1)
 for old in (SH+'materials.json',):
     if os.path.exists(old):os.remove(old)
 # ------------------------------------------------------------------ 3. forest -> forest/*.forest4.json (docs format)
 os.makedirs(L+'forest',exist_ok=True)
-src=L+'art/forest/rockingham.forest4.json'
-if os.path.exists(src):
-    out=open(L+'forest/rockingham_pine.forest4.json','w');n=0
+for sname,oname in (('rockingham.forest4.json','rockingham_pine.forest4.json'),('rockingham_veg.forest4.json','rockingham_veg.forest4.json')):
+    src=L+'art/forest/'+sname
+    if not os.path.exists(src):continue
+    out=open(L+'forest/'+oname,'w');n=0
     for ln in open(src):
         d=json.loads(ln);qz,qw=d['rotQuat'][2],d['rotQuat'][3];th=2*math.atan2(qz,qw);c,s=math.cos(th),math.sin(th)
         out.write(json.dumps({"type":d["type"],"pos":d['pos'],"rotationMatrix":[round(c,4),round(-s,4),0,round(s,4),round(c,4),0,0,0,1],"scale":d['scale']})+'\n');n+=1
-    out.close();os.remove(src);print('forest items',n)
+    out.close();os.remove(src);print('forest items',oname,n)
 json.dump({n_:{"class":"ForestItemData","internalName":n_,"shapeFile":f"/levels/rockingham/art/forest/{n_}.dae","radius":0.3,"collidable":True,"mass":400,"windScale":0.6,"trunkBendScale":0.3,"branchAmp":0.5,"detailAmp":0.1,"detailFreq":1} for n_ in ('rockingham_pine','rockingham_pine2')},open(L+'art/forest/managedItemData.json','w'),indent=1)
+_mi=json.load(open(L+'art/forest/managedItemData.json'))
+for n_ in ('rockingham_shrub','rockingham_shrub2','rockingham_tuft'):_mi[n_]={"class":"ForestItemData","internalName":n_,"shapeFile":f"/levels/rockingham/art/forest/{n_}.dae","radius":0.3,"collidable":False,"mass":5,"windScale":1.0,"trunkBendScale":0.0,"branchAmp":0.2,"detailAmp":0.1,"detailFreq":1}
+json.dump(_mi,open(L+'art/forest/managedItemData.json','w'),indent=1)
 # ------------------------------------------------------------------ 4. spawn points
 p=np.load('oval_midline_profiles.npz');X,Y,nx,ny,pr=p['X'],p['Y'],p['nx'],p['ny'],p['prof'];n=len(X)
 Zt=np.load('../build/terrain4096_z.npy').astype('f8')

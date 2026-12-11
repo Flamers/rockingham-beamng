@@ -24,13 +24,13 @@ def needle_texture(seed=3,W=512,H=256):
 def pine(seed,cols):
     r=np.random.default_rng(seed);Vb=[];Tb=[];Vn=[];Tn=[];UVn=[];UVb=[]
     seg=8
-    for k in range(seg):
-        a=2*np.pi*k/seg
-        for z,rad in ((0,0.24),(1.5,0.17),(5,0.11),(10,0.025)):Vb.append([rad*np.cos(a),rad*np.sin(a),z]);UVb.append([k/seg,z*0.3])
+    for k in range(seg+1):            # seg+1 rings: the first ring is repeated so the bark UVs do not smear across the seam
+        a=2*np.pi*(k%seg)/seg
+        for z,rad in ((0,0.24),(1.5,0.17),(5,0.11),(10,0.025)):Vb.append([rad*np.cos(a),rad*np.sin(a),z]);UVb.append([k/seg*1.0,z/2.5])
     nz=4
     for k in range(seg):
         for j in range(nz-1):
-            a0=k*nz+j;a1=((k+1)%seg)*nz+j;Tb+=[(a0,a1,a1+1),(a0,a1+1,a0+1)]
+            a0=k*nz+j;a1=(k+1)*nz+j;Tb+=[(a0,a1,a1+1),(a0,a1+1,a0+1)]
     z=r.uniform(3.4,4.3);zt=9.9
     while z<zt:
         f=(z-3.4)/(zt-3.4);crown=np.clip(np.sin(np.pi*min(f*1.15+0.05,1.0))**0.7,0.12,1)       # crown length profile

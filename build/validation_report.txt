@@ -1,4 +1,4 @@
-version 0.4.2
+version 0.5.0
 PASS items.level.json: 108 lines, one JSON object per line, all with class
 PASS object names unique
 PASS every __parent resolves to a SimGroup
@@ -210,15 +210,18 @@ PASS bld_35.dae: base00>start01, 28 tris, nodes ['bld_35_a2', 'Colmesh-1']
 PASS bld_36.dae: base00>start01, 28 tris, nodes ['bld_36_a2', 'Colmesh-1']
 PASS rockingham_fence.dae: base00>start01, 64384 tris, nodes ['rockingham_fence_a2', 'Colmesh-1']
 PASS rockingham_gantries.dae: base00>start01, 504 tris, nodes ['rockingham_gantries_a2', 'Colmesh-1']
-PASS rockingham_lines.dae: base00>start01, 91138 tris, nodes ['rockingham_lines_a2']
+PASS rockingham_lines.dae: base00>start01, 91882 tris, nodes ['rockingham_lines_a2']
 PASS rockingham_oval.dae: base00>start01, 336670 tris, nodes ['rockingham_oval_a2', 'Colmesh-1']
-PASS rockingham_roads.dae: base00>start01, 185280 tris, nodes ['rockingham_roads_a2', 'Colmesh-1']
+PASS rockingham_roads.dae: base00>start01, 300644 tris, nodes ['rockingham_roads_a2', 'Colmesh-1']
 PASS rockingham_startline.dae: base00>start01, 138 tris, nodes ['rockingham_startline_a2']
-PASS rockingham_tunnels.dae: base00>start01, 9508 tris, nodes ['rockingham_tunnels_a2', 'Colmesh-1']
+PASS rockingham_tunnels.dae: base00>start01, 12516 tris, nodes ['rockingham_tunnels_a2', 'Colmesh-1']
 PASS rockingham_walls.dae: base00>start01, 75576 tris, nodes ['rockingham_walls_a2', 'Colmesh-1']
 PASS rockingham_pine.dae: base00>start01, 336 tris, nodes ['rockingham_pine_a2']
 PASS rockingham_pine2.dae: base00>start01, 360 tris, nodes ['rockingham_pine2_a2']
-PASS every DAE material has a main.materials.json entry: rockingham_asphalt,rockingham_building_wall,rockingham_cap,rockingham_concrete,rockingham_dirt_road,rockingham_facade_block,rockingham_facade_office,rockingham_facade_shed,rockingham_fence,rockingham_fence_post,rockingham_grandstand,rockingham_line_white,rockingham_line_yellow,rockingham_pine_bark,rockingham_pine_needles,rockingham_roof,rockingham_roof_flat,rockingham_startline,rockingham_steel
+PASS rockingham_shrub.dae: base00>start01, 22 tris, nodes ['rockingham_shrub_a2']
+PASS rockingham_shrub2.dae: base00>start01, 22 tris, nodes ['rockingham_shrub2_a2']
+PASS rockingham_tuft.dae: base00>start01, 8 tris, nodes ['rockingham_tuft_a2']
+PASS every DAE material has a main.materials.json entry: rockingham_asphalt,rockingham_asphalt_old,rockingham_building_wall,rockingham_cap,rockingham_concrete,rockingham_dirt_road,rockingham_facade_block,rockingham_facade_office,rockingham_facade_shed,rockingham_fence,rockingham_fence_post,rockingham_grandstand,rockingham_line_white,rockingham_line_yellow,rockingham_pine_bark,rockingham_pine_needles,rockingham_roof,rockingham_roof_flat,rockingham_shrub,rockingham_startline,rockingham_steel,rockingham_tuft
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt.normal.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt.data.png
@@ -228,6 +231,9 @@ PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_cap.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_cap.normal.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_cap.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_pine_bark.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_pine_bark.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_pine_bark.data.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_concrete.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_concrete.normal.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_concrete.data.png
@@ -243,15 +249,21 @@ PASS material texture exists: /levels/rockingham/art/textures/rockingham_grandst
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_dirt_road.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_dirt_road.normal.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_dirt_road.data.png
-PASS material texture exists: /levels/rockingham/art/textures/rockingham_fence.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_facade_office.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_facade_shed.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_facade_block.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_startline.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_clear.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_seats.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_fence.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_fence.data_o.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_pine_needles.color.png
-PASS forest4: 10308 items, type/pos/rotationMatrix/scale
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_pine_needles.data_o.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_shrub.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_shrub.data_o.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_tuft.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_tuft.data_o.png
+PASS forest4: 71848 items, type/pos/rotationMatrix/scale
 PASS forest shapes exist
 
 OVERALL: PASS

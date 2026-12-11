@@ -7,14 +7,14 @@ for k,c in (('rockingham_asphalt',(0.2,0.2,0.21)),('rockingham_asphalt_old',(0.2
             ('rockingham_line_white',(0.92,0.92,0.9)),('rockingham_line_yellow',(0.9,0.68,0.05))):MATS[k]=c
 _sp=_u.spec_from_file_location('infra_plan','../scripts/infra_plan.py');IP=_u.module_from_spec(_sp);_sp.loader.exec_module(IP)
 FTm=0.3048006096
-Zo=np.load('../build/terrain4096_z_orig.npy').astype('f8')
+Zo=np.load('../build/terrain4096_z_orig.npy').astype('f8');Zf=np.load('../build/terrain4096_z.npy').astype('f8')
 OV=np.load('../build/oval_mesh_data.npz');V=OV['V'];SRC='../build/art_src/'
 def newmesh():
     m=Mesh()
     for k in MATS:m.t.setdefault(k,[])
     return m
 Mm=newmesh();M2=newmesh();ML=newmesh()
-def strip(M,mat,A,B,hint,tile=6.0):
+def strip(M,mat,A,B,hint,tile=3.0):
     """quad strip between 3D polylines A and B (n,3); triangles oriented so the normal agrees with hint (3,)"""
     A=np.asarray(A,float);B=np.asarray(B,float);n=len(A)
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A,axis=0),axis=1))];wd=np.linalg.norm(B-A,axis=1)
@@ -58,16 +58,30 @@ for i,R in enumerate(RIB):
     sk=0.35                                              # skirts hide any gap between the mesh edge and the terrain
     strip(Mm,mat,Aa-[0,0,sk],Aa,(-nl[len(nl)//2][0],-nl[len(nl)//2][1],0))
     strip(Mm,mat,Bb,Bb-[0,0,sk],(nl[len(nl)//2][0],nl[len(nl)//2][1],0))
+    # ---- 1.4 m verge on each side: runs from the road edge to the carved terrain so there is no lip between road and ground
+    for sg_,E_,zE_ in ((-1,Aa,zr),(1,Bb,zl)):
+        out=E_[:,:2]+sg_*nl*1.4;zo_=IP.zsamp(Zf,out[:,0],out[:,1])+0.02
+        zo_=np.maximum(np.minimum(zo_,zE_+0.35),zE_-0.6)       # never a wall: cap the climb / drop
+        okv=clear_of_others(i,out,0.3)&clear_of_others(i,E_[:,:2]+sg_*nl*0.4,0.3);okv[:3]=False;okv[-3:]=False
+        for sl in runs(okv,3):strip(Mm,'rockingham_cap',E_[sl],np.c_[out[sl],zo_[sl]],(0,0,1),tile=3.0)
     # ---- lane lines on asphalt roads
     if R['surface']!='asphalt' or R['w'].mean()<5.0 or R['name'].startswith('pit_stall'):continue
     lines=[(-1,0.35,'rockingham_line_white',0.13),(1,0.35,'rockingham_line_white',0.13)]
     if R['name']=='dragway':lines=[(-1,0.5,'rockingham_line_white',0.15),(1,0.5,'rockingham_line_white',0.15),(0,0.0,'rockingham_line_white',0.15)]
-    if R['region']=='public_road' and R['w'].mean()>6.5:lines+=[(0,-0.09,'rockingham_line_yellow',0.10),(0,0.09,'rockingham_line_yellow',0.10)]
+    four=R['region']=='public_road' and R['w'].mean()>=14.0
+    if four:                                       # 4-lane highway: 4 x 3.65 m travel lanes, wide shoulders
+        lines=[(-1,R['w'].mean()/2-7.3,'rockingham_line_white',0.15),(1,R['w'].mean()/2-7.3,'rockingham_line_white',0.15)]
+        lines+=[(0,-0.1,'rockingham_line_yellow',0.12),(0,0.1,'rockingham_line_yellow',0.12)]
+        lines+=[('lane',-3.65,'rockingham_line_white',0.12),('lane',3.65,'rockingham_line_white',0.12)]
+    elif R['region']=='public_road' and R['w'].mean()>6.5:lines+=[(0,-0.09,'rockingham_line_yellow',0.10),(0,0.09,'rockingham_line_yellow',0.10)]
+    arc_=np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))]
     for side,inset,lm,lw in lines:
-        lat=np.where(side==0,inset,side*(hw[:,0]-inset))
+        dashed=side=='lane'
+        lat=(np.full(len(xy),inset) if (side==0 or dashed) else side*(hw[:,0]-inset))
         c=xy+nl*lat[:,None];zc=z+cam*lat+0.02
         ok=clear_of_others(i,c);ok[:4]=False;ok[-4:]=False
-        for sl in runs(ok):
+        if dashed:ok&=(arc_%12.0)<3.0                    # 3 m dash, 9 m gap
+        for sl in runs(ok,2 if dashed else 4):
             cc=c[sl];nn=nl[sl];lz=zc[sl]
             lstrip(ML,lm,np.c_[cc-nn*lw/2,lz],np.c_[cc+nn*lw/2,lz]);NL+=1
 Vr,UVr,Tr=Mm.arrays()
@@ -147,6 +161,12 @@ for T in TUN:
                 lats=np.linspace(5.2,-5.2,13)         # grass cap following the natural ground, wider than the carved trench
                 rows=[np.c_[xy[ob]+nl*l,IP.zsamp(Zo,*(xy[ob]+nl*l).T)+(0.03 if abs(l)<4.6 else -0.01)] for l in lats]
                 for r0,r1 in zip(rows[:-1],rows[1:]):strip(M2,'rockingham_cap',r0,r1,(0,0,1),tile=4.0)
+    op=np.nonzero(~cov&~inb)[0]
+    if len(op)>=2:
+        for sgn in (1,-1):
+            for l0,l1 in ((hwI+WT-0.05,hwI+WT+1.0),(hwI+WT+1.0,6.2)):
+                z0=IP.zsamp(Zo,*(xy[op]+nl*sgn*l0).T)+(0.03 if l0<5 else 0.0);z1=IP.zsamp(Zo,*(xy[op]+nl*sgn*l1).T)+(0.03 if l1<5 else -0.02)
+                strip(M2,'rockingham_cap',np.c_[xy[op]+nl*sgn*l0,z0],np.c_[xy[op]+nl*sgn*l1,z1],(0,0,1),tile=4.0)
 Vt,UVt,Tt=M2.arrays()
 write_dae(SRC+'rockingham_tunnels.dae','rockingham_tunnels',Vt,UVt,Tt);write_dae(SRC+'rockingham_tunnels_collision.dae','Colmesh-1',Vt,UVt,Tt)
 print('tunnel tris',sum(len(t) for t in Tt.values()),'| lines tris',sum(len(t) for t in Tl.values()))

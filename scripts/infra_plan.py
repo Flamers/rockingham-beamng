@@ -13,7 +13,8 @@ sstep=lambda t:(lambda c:c*c*(3-2*c))(np.clip(t,0,1))
 TUNNELS=[('tunnel_1',(747,143),(953,353)),('tunnel_2',(797,83),(1017,283))]
 TW=6.4;TH=4.6;WT=0.4      # internal width / height / wall thickness (m)
 CAM_MAX=0.025             # |cross fall| cap on road surfaces (tan, ~1.4 deg)
-CARVE_DROP=0.12;CARVE_CORE=1.0;CARVE_BLEND=2.2
+CARVE_DROP=0.10;CARVE_CORE=0.6;CARVE_BLEND=5.5     # wide, gentle grading between road edge and natural ground
+SURF_OV=json.load(open('../build/road_surface_overrides.json'))   # imagery-checked surface corrections
 def _arc(xy):return np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))]
 def _raw_ribbons(Z,V):
     roads=json.load(open(L+'roads.json'));meta=json.load(open(L+'roads_meta.json'))
@@ -46,7 +47,7 @@ def _raw_ribbons(Z,V):
             t=np.gradient(xy,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;nl=np.c_[-t[:,1],t[:,0]]
             zl=zsamp(Zs,*(xy+nl*w[:,None]/2).T);zr=zsamp(Zs,*(xy-nl*w[:,None]/2).T)
             cam=np.clip(gaussian_filter1d((zl-zr)/w,6,mode='nearest'),-CAM_MAX,CAM_MAX)
-        out.append(dict(name=m['name'],surface=m.get('surface','asphalt'),region=m['region'],xy=xy,z=z,w=w,cam=cam,fixed=[False,False]))
+        out.append(dict(name=m['name'],surface=SURF_OV.get(m['name'],m.get('surface','asphalt')),region=m['region'],xy=xy,z=z,w=w,cam=cam,fixed=[False,False]))
     return out
 def _bezier(P0,P1,P2,P3,step=1.5):
     t=np.linspace(0,1,200)[:,None];B=(1-t)**3*P0+3*(1-t)**2*t*P1+3*(1-t)*t**2*P2+t**3*P3

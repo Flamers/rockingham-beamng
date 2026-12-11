@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 (2026-12-11)
+- Fence/leaf opacityMap, bark texture, new road/gravel textures, imagery-checked gravel, 4-lane highway, verges+wider road grading, tunnel wing caps, ground vegetation, woods asphalt patches removed
+
 ## 0.4.2 (2026-12-11)
 - Walls: fixed flipped side faces (parts of the concrete wall were one-sided) and extended wall bottoms down to the ground
 

@@ -76,9 +76,9 @@ vn=np.zeros_like(verts);np.add.at(vn,tris[:,0],fn);np.add.at(vn,tris[:,1],fn);np
 vn/=np.linalg.norm(vn,axis=1,keepdims=True)
 uv=np.zeros((S*NC+S,2))
 for i in range(S):
-    uv[i*NC:(i+1)*NC,0]=u*widths[i]/6.0     # 6 m texture tile across
-    uv[i*NC:(i+1)*NC,1]=sm[i]/6.0
-uv[S*NC:,0]=1;uv[S*NC:,1]=sm[:S]/6.0
+    uv[i*NC:(i+1)*NC,0]=u*widths[i]/3.0     # 3 m texture tile across
+    uv[i*NC:(i+1)*NC,1]=sm[i]/3.0
+uv[S*NC:,0]=1;uv[S*NC:,1]=sm[:S]/3.0
 # seam: duplicate-free closed loop; UV v wraps (tile count integer-ish not required)
 def dae(name,verts,vn,uv,tris,mat,extra_nodes=''):
     f=lambda a:' '.join(f'{v:.4f}' for v in a.ravel())

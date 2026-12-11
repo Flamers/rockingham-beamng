@@ -49,7 +49,7 @@ for k,v in mats.items():
         for kk,vv in st.items():
             if isinstance(vv,str) and vv.startswith('/levels'):chk(lvl(vv),'material texture exists: '+vv)
 # forest
-mi=json.load(open(L+'art/forest/managedItemData.json'));fl=[json.loads(l) for l in open(glob.glob(L+'forest/*.forest4.json')[0])]
+mi=json.load(open(L+'art/forest/managedItemData.json'));fl=[json.loads(l) for fp_ in glob.glob(L+'forest/*.forest4.json') for l in open(fp_)]
 chk(all(f['type'] in mi and len(f['rotationMatrix'])==9 and isinstance(f['scale'],(int,float)) for f in fl),f'forest4: {len(fl)} items, type/pos/rotationMatrix/scale')
 chk(all(lvl(v['shapeFile']) for v in mi.values()),'forest shapes exist')
 open('../build/validation_report.txt','w').write(f'version {ver}\n'+'\n'.join(rep)+f'\n\nOVERALL: {"PASS" if ok else "FAIL"}\n')
