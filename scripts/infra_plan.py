@@ -1,0 +1,210 @@
+"""Shared planning for road ribbons, the two turn-4 tunnels and the links joining them. Used by phase_b3 (terrain carve) and phase_i1 (meshes).
+All coordinates world metres. Terrain z arrays are 4096x4096, row 0 = south, origin (X0,Y0).
+plan(Zorig,V) -> (RIB,TUN)"""
+import numpy as np,json
+from scipy.ndimage import gaussian_filter,gaussian_filter1d,map_coordinates
+from scipy.spatial import cKDTree
+from matplotlib.path import Path
+FT=0.3048006096;N=4096;X0=-2348.0;Y0=-2048.0
+L='../build/levels/rockingham/'
+def zsamp(Z,x,y):return map_coordinates(Z,[np.asarray(y)-Y0-.5,np.asarray(x)-X0-.5],order=1,mode='nearest')
+sstep=lambda t:(lambda c:c*c*(3-2*c))(np.clip(t,0,1))
+# tunnel centre lines traced from the aerial photo (ft, local frame): infield mouth -> outside portal
+TUNNELS=[('tunnel_1',(747,143),(953,353)),('tunnel_2',(797,83),(1017,283))]
+TW=6.4;TH=4.6;WT=0.4      # internal width / height / wall thickness (m)
+CAM_MAX=0.025             # |cross fall| cap on road surfaces (tan, ~1.4 deg)
+CARVE_DROP=0.12;CARVE_CORE=1.0;CARVE_BLEND=2.2
+def _arc(xy):return np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))]
+def _raw_ribbons(Z,V):
+    roads=json.load(open(L+'roads.json'));meta=json.load(open(L+'roads_meta.json'))
+    Zs=gaussian_filter(Z,4.0)
+    band=Path(np.vstack([V[:,0,:2],V[::-1,-1,:2]]))
+    out=[]
+    for r,m in zip(roads,meta):
+        if len(r)<2 or m['name']=='oval_ai_line':continue
+        P=np.array([n[:2] for n in r],float);W=np.array([n[3] for n in r],float)
+        seg=_arc(P)
+        if seg[-1]<6:continue
+        k=np.linspace(0,seg[-1],max(int(seg[-1]/1.5),4))
+        xy=np.c_[np.interp(k,seg,P[:,0]),np.interp(k,seg,P[:,1])];w=np.interp(k,seg,W)
+        xy=np.c_[gaussian_filter1d(xy[:,0],3,mode='nearest'),gaussian_filter1d(xy[:,1],3,mode='nearest')]
+        z=gaussian_filter1d(zsamp(Zs,xy[:,0],xy[:,1]),4,mode='nearest')
+        keep=~band.contains_points(xy)
+        best=(0,0);i=0
+        while i<len(keep):
+            if keep[i]:
+                j=i
+                while j<len(keep) and keep[j]:j+=1
+                if j-i>best[1]-best[0]:best=(i,j)
+                i=j
+            else:i+=1
+        a,b=best
+        if b-a<5:continue
+        xy,z,w=xy[a:b],z[a:b],np.maximum(w[a:b],3.0)
+        cam=np.zeros(len(xy))
+        if m['name'].startswith('south_short_tracks'):          # LiDAR shows ~10 deg of terrain cross-slope in the turns: cap the road cross fall
+            t=np.gradient(xy,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;nl=np.c_[-t[:,1],t[:,0]]
+            zl=zsamp(Zs,*(xy+nl*w[:,None]/2).T);zr=zsamp(Zs,*(xy-nl*w[:,None]/2).T)
+            cam=np.clip(gaussian_filter1d((zl-zr)/w,6,mode='nearest'),-CAM_MAX,CAM_MAX)
+        out.append(dict(name=m['name'],surface=m.get('surface','asphalt'),region=m['region'],xy=xy,z=z,w=w,cam=cam,fixed=[False,False]))
+    return out
+def _bezier(P0,P1,P2,P3,step=1.5):
+    t=np.linspace(0,1,200)[:,None];B=(1-t)**3*P0+3*(1-t)**2*t*P1+3*(1-t)*t**2*P2+t**3*P3
+    s=_arc(B);k=np.arange(0,s[-1],step);k=np.r_[k,s[-1]]
+    return np.c_[np.interp(k,s,B[:,0]),np.interp(k,s,B[:,1])]
+def _links(rib,tun):
+    """roads joining each tunnel mouth to the nearest road"""
+    pts=[];own=[]
+    for i,R in enumerate(rib):
+        pts.append(R['xy']);own+= [i]*len(R['xy'])
+    pts=np.vstack(pts);own=np.array(own);kd=cKDTree(pts);out=[]
+    for T in tun:
+        for end,tag in ((0,'in'),(-1,'out')):
+            dirout=-T['u'] if end==0 else T['u'];P0=T['xy'][end]-dirout*1.0
+            d,ix=kd.query(P0);P3=pts[ix];tgt=rib[own[ix]]
+            dist=np.linalg.norm(P3-P0)
+            if dist>120:continue
+            P1=P0+dirout*0.4*dist;P2=P3+(P0-P3)*0.3
+            xy=_bezier(P0,P1,P2,P3)
+            if end==0:pass
+            zt=tgt['z'][np.argmin(np.hypot(*(tgt['xy']-P3).T))]
+            s=_arc(xy);zf=T['floor'][end]+0.02
+            z=zf*(1-sstep(s/s[-1]))+zt*sstep(s/s[-1])
+            out.append(dict(name=f"{T['name']}_link_{tag}",surface='asphalt',region='tunnel_link',xy=xy,z=z,w=np.full(len(xy),5.8),cam=np.zeros(len(xy)),fixed=[True,False]))
+    return out
+def _junctions(rib,V,Lb=18.0):
+    """extend every free road end to the road / oval edge it points at and blend its height, flaring the mouth"""
+    pts=[];own=[];zz=[]
+    for i,R in enumerate(rib):pts.append(R['xy']);zz.append(R['z']);own+= [i]*len(R['xy'])
+    pts=np.vstack(pts);zz=np.concatenate(zz);own=np.array(own);kd=cKDTree(pts)
+    E0=np.c_[V[::3,0,:],np.zeros(len(V[::3]))];E1=np.c_[V[::3,-1,:],np.ones(len(V[::3]))]
+    Eall=np.vstack([E0,E1]);ekd=cKDTree(Eall[:,:2]);nj=0
+    for i,R in enumerate(rib):
+        for end in (0,-1):
+            if R['fixed'][0 if end==0 else 1]:continue
+            xy,z,w,cam=R['xy'],R['z'],R['w'],R['cam']
+            if end==0:xy,z,w,cam=xy[::-1],z[::-1],w[::-1],cam[::-1]
+            p=xy[-1];t=xy[-1]-xy[-4];t/=np.linalg.norm(t)+1e-9
+            best=None
+            for j in kd.query_ball_point(p,Lb):
+                if own[j]==i:continue
+                v=pts[j]-p;dv=np.linalg.norm(v)
+                if dv>1.0 and np.dot(v,t)/dv<0.5:continue
+                if best is None or dv<best[0]:best=(dv,pts[j],zz[j]+0.015,0.4)
+            for j in ekd.query_ball_point(p,Lb):
+                v=Eall[j,:2]-p;dv=np.linalg.norm(v)
+                if dv>1.0 and np.dot(v,t)/dv<0.5:continue
+                if best is None or dv<best[0]:
+                    inw=(E1[j//1 if j<len(E0) else j-len(E0),:2]-E0[j if j<len(E0) else j-len(E0),:2]);inw=inw/np.linalg.norm(inw)
+                    if j>=len(E0):inw=-inw
+                    best=(dv,Eall[j,:2]+inw*1.0,Eall[j,2]-0.03,0.5)
+            if best is None:continue
+            dv,q,zq,fl=best;nj+=1
+            if dv<1.5 and fl==0.4:fl=0.0
+            if dv>0.5:
+                m=max(int(dv/1.5),1);ext=p+np.outer(np.linspace(0,1,m+1)[1:],q-p)
+                xy=np.vstack([xy,ext]);z=np.r_[z,np.full(m,z[-1])];w=np.r_[w,np.full(m,w[-1])];cam=np.r_[cam,np.zeros(m)]
+            s_end=_arc(xy)[::-1];s_end=s_end.max()-_arc(xy);s_end=_arc(xy)[-1]-_arc(xy)
+            wb=sstep(1-s_end/Lb)
+            z=z*(1-wb)+zq*wb;w=w*(1+fl*wb);cam=cam*(1-wb)
+            xy=np.c_[gaussian_filter1d(xy[:,0],2.0,mode='nearest'),gaussian_filter1d(xy[:,1],2.0,mode='nearest')]
+            if end==0:xy,z,w,cam=xy[::-1],z[::-1],w[::-1],cam[::-1]
+            R['xy'],R['z'],R['w'],R['cam']=xy,z,w,cam
+    print('junction ends joined:',nj)
+def _pit_connectors(rib,V):
+    """replace pit_entrance / pit_exit by a smooth curve from the end of the pit lane to the inner edge of the oval, arriving along the direction of travel"""
+    byn={R['name']:R for R in rib}
+    if 'pit_road_lane' not in byn:return
+    lane=byn['pit_road_lane'];E1=V[:,-1,:];ekd=cKDTree(E1[:,:2]);S=len(V)
+    for nm in ('pit_entrance','pit_exit'):
+        if nm not in byn:continue
+        C=byn[nm];ends=[C['xy'][0],C['xy'][-1]]
+        dl=[np.hypot(*(lane['xy']-e).T).min() for e in ends]
+        ilane=int(np.argmin(dl));itrack=1-ilane;qtrack=ends[itrack]
+        # lane end nearest to the connector
+        le=0 if np.hypot(*(lane['xy'][0]-ends[ilane]))<np.hypot(*(lane['xy'][-1]-ends[ilane])) else -1
+        L0=lane['xy'][le];tL=lane['xy'][le]-lane['xy'][le+(3 if le==0 else -4)];tL=tL/np.linalg.norm(tL)
+        lane['fixed'][0 if le==0 else 1]=True
+        d,i=ekd.query(qtrack);Qe=E1[i,:2];tdir=E1[(i+3)%S,:2]-E1[(i-3)%S,:2];tdir/=np.linalg.norm(tdir)
+        if np.dot(tdir,Qe-L0)<0:tdir=-tdir
+        inw=V[i,0,:2]-V[i,-1,:2];inw/=np.linalg.norm(inw);Qi=Qe+inw*(0.65*float(lane['w'][le])+0.2)
+        dist=np.linalg.norm(Qi-L0)
+        xy=_bezier(L0,L0+tL*0.4*dist,Qi-tdir*0.4*dist,Qi)
+        s=_arc(xy);zl=lane['z'][le];zq=E1[i,2]-0.03
+        zi=zl*(1-sstep(s/s[-1]))+zq*sstep(s/s[-1])
+        wd=np.full(len(xy),float(lane['w'][le]));wb=sstep(1-(s[-1]-s)/14.0);wd=wd*(1+0.3*wb)
+        C['xy'],C['z'],C['w'],C['cam'],C['fixed']=xy,zi,wd,np.zeros(len(xy)),[True,True]
+        print(nm,'rebuilt: length %.0f m, joins oval station %d'%(s[-1],i))
+def _dragway(rib,width=18.3):
+    """one 60 ft wide strip replaces the two separate lane ribbons (a single, consistent surface)"""
+    byn={R['name']:R for R in rib}
+    if 'dragway_lane_A' not in byn or 'dragway_lane_B' not in byn:return
+    A,B=byn['dragway_lane_A'],byn['dragway_lane_B'];n=len(A['xy']);t=np.linspace(0,1,n)
+    def rs(R,k):
+        a=_arc(R['xy']);a=a/a[-1];return np.c_[np.interp(t,a,R['xy'][:,0]),np.interp(t,a,R['xy'][:,1])],np.interp(t,a,R['z'])
+    (xa,za),(xb,zb)=rs(A,0),rs(B,0)
+    D=dict(name='dragway',surface='asphalt',region='dragway',xy=(xa+xb)/2,z=gaussian_filter1d((za+zb)/2,6,mode='nearest'),w=np.full(n,width),cam=np.zeros(n),fixed=[False,False])
+    rib.remove(A);rib.remove(B);rib.append(D)
+def tunnels(Zorig,V):
+    """plan both tunnels. returns list of dict(name,xy,floor,roof,top,covered,inband,zg)"""
+    tr=cKDTree(V.reshape(-1,3)[:,:2]);Vz=V.reshape(-1,3)[:,2]
+    band=Path(np.vstack([V[:,0,:2],V[::-1,-1,:2]]))
+    out=[]
+    for name,a,b in TUNNELS:
+        A=np.array(a,float)*FT;B=np.array(b,float)*FT;u=(B-A)/np.linalg.norm(B-A)
+        A=A-u*30;B=B+u*14;Ln=np.linalg.norm(B-A);s=np.arange(0,Ln,0.5);xy=A+np.outer(s,u)
+        zg=zsamp(Zorig,xy[:,0],xy[:,1]);inb=band.contains_points(xy)
+        d,ix=tr.query(xy);top=np.where(inb,Vz[ix],zg)
+        # the roof is flat (floor+TH) under the banking and the floor is set so the roof clears the track surface by 1.2 m
+        zlow=float((top-1.2-TH)[inb].min()) if inb.any() else float(zg.min())
+        g=0.11;i_in=np.nonzero(inb)[0];s0,s1=s[i_in[0]],s[i_in[-1]]
+        f=zlow+g*np.maximum(np.maximum(s0-6-s,s-(s1+6)),0)
+        f=np.minimum(f,zg-0.02);f=gaussian_filter1d(f,8,mode='nearest');f=np.minimum(f,zg-0.02)
+        roof=f+TH
+        cov=np.where(inb,True,gaussian_filter1d(zg,3)-(roof+WT+0.8)>=0.0)
+        # remove short covered / open flickers (< 6 m)
+        c=cov.copy();i=0
+        while i<len(c):
+            j=i
+            while j<len(c) and c[j]==c[i]:j+=1
+            if j-i<12 and i>0 and j<len(c):c[i:j]=c[i-1]
+            i=j
+        cov=c|inb
+        out.append(dict(name=name,s=s,xy=xy,u=u,floor=f,roof=roof,top=top,covered=cov,inband=inb,zg=zg))
+        print(name,'len %.0f m floor %.2f..%.2f covered %.0f%% in-band %d..%d'%(Ln,f.min(),f.max(),100*cov.mean(),i_in[0],i_in[-1]))
+    return out
+def plan(Zorig,V):
+    TUN=tunnels(Zorig,V);RIB=_raw_ribbons(Zorig,V);_dragway(RIB);_pit_connectors(RIB,V);RIB+=_links(RIB,TUN);_junctions(RIB,V);return RIB,TUN
+def carve_ribbons(Zt,rib):
+    Zt=Zt.copy()
+    for R in rib:
+        xy=R['xy'];seg=_arc(xy);k=np.arange(0,seg[-1],0.5)
+        px=np.interp(k,seg,xy[:,0]);py=np.interp(k,seg,xy[:,1]);pz=np.interp(k,seg,R['z']);pw=np.interp(k,seg,R['w']);pc=np.interp(k,seg,R['cam'])
+        t=np.gradient(np.c_[px,py],axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9
+        wmax=pw.max()/2+CARVE_CORE+CARVE_BLEND+0.6
+        i0=int(max(px.min()-wmax-X0,0));i1=int(min(px.max()+wmax-X0+1,N));j0=int(max(py.min()-wmax-Y0,0));j1=int(min(py.max()+wmax-Y0+1,N))
+        gx,gy=np.meshgrid(X0+np.arange(i0,i1)+.5,Y0+np.arange(j0,j1)+.5)
+        d,ix=cKDTree(np.c_[px,py]).query(np.c_[gx.ravel(),gy.ravel()])
+        rel=np.c_[gx.ravel(),gy.ravel()]-np.c_[px,py][ix];lat=rel[:,0]*(-t[ix,1])+rel[:,1]*t[ix,0]
+        hw=pw[ix]/2+CARVE_CORE;wt=np.clip(1-(d-hw)/CARVE_BLEND,0,1)
+        wt=(wt*wt*(3-2*wt)).reshape(gx.shape)
+        latc=np.clip(lat,-pw[ix]/2,pw[ix]/2);tz=(pz[ix]+pc[ix]*latc-CARVE_DROP).reshape(gx.shape)
+        sub=Zt[j0:j1,i0:i1];Zt[j0:j1,i0:i1]=sub*(1-wt)+tz*wt
+    return Zt
+def carve_tunnels(Zt,tun):
+    """tight trench just inside the outer faces of the tunnel walls; the cap mesh / walls hide it, so the terrain around stays natural"""
+    Zt=Zt.copy()
+    for T in tun:
+        xy=T['xy'];f=T['floor'];cov=T['covered'];u=T['u'];nl=np.array([-u[1],u[0]])
+        hw=TW/2+WT-0.1;bl=1.0
+        i0=int(max(xy[:,0].min()-hw-4-X0,0));i1=int(min(xy[:,0].max()+hw+4-X0+1,N));j0=int(max(xy[:,1].min()-hw-4-Y0,0));j1=int(min(xy[:,1].max()+hw+4-Y0+1,N))
+        gx,gy=np.meshgrid(X0+np.arange(i0,i1)+.5,Y0+np.arange(j0,j1)+.5);P=np.c_[gx.ravel(),gy.ravel()]
+        rel=P-xy[0];sa=rel@u;lat=rel@nl;si=np.clip(np.round(sa/0.5).astype(int),0,len(f)-1)
+        inside=(sa>=0)&(sa<=T['s'][-1])
+        fl=f[si];cv=cov[si]
+        tgt=np.where(cv,fl-0.8,fl-0.05)
+        al=np.abs(lat)
+        wt=np.where(inside,np.where(al<=hw,1.0,np.clip(1-(al-hw)/bl,0,1)),0.0).reshape(gx.shape)
+        sub=Zt[j0:j1,i0:i1];tz=tgt.reshape(gx.shape)
+        Zt[j0:j1,i0:i1]=np.where(wt>0,np.minimum(sub,sub*(1-wt)+tz*wt),sub)
+    return Zt

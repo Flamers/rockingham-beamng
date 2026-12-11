@@ -1,0 +1,450 @@
+{
+ "dragway_return_road": {
+  "width_ft": 28,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -2700,
+    1865
+   ],
+   [
+    -2300,
+    1890
+   ],
+   [
+    -1900,
+    1950
+   ],
+   [
+    -1100,
+    1960
+   ],
+   [
+    -500,
+    1950
+   ]
+  ]
+ },
+ "dragway_north_road_1": {
+  "width_ft": 22,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1950,
+    2210
+   ],
+   [
+    -1300,
+    2235
+   ],
+   [
+    -700,
+    2250
+   ]
+  ]
+ },
+ "dragway_north_road_2": {
+  "width_ft": 22,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1800,
+    2130
+   ],
+   [
+    -1200,
+    2135
+   ],
+   [
+    -750,
+    2140
+   ]
+  ]
+ },
+ "dragway_link_N": {
+  "width_ft": 20,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1700,
+    2130
+   ],
+   [
+    -1680,
+    1960
+   ]
+  ]
+ },
+ "dragway_access_S": {
+  "width_ft": 22,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1330,
+    875
+   ],
+   [
+    -1340,
+    1150
+   ],
+   [
+    -1330,
+    1400
+   ]
+  ]
+ },
+ "dragway_diagonal_S": {
+  "width_ft": 18,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1300,
+    1400
+   ],
+   [
+    -900,
+    1330
+   ],
+   [
+    -650,
+    1080
+   ],
+   [
+    -480,
+    900
+   ]
+  ]
+ },
+ "dragway_service_S": {
+  "width_ft": 20,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1300,
+    1420
+   ],
+   [
+    -900,
+    1410
+   ],
+   [
+    -480,
+    1410
+   ]
+  ]
+ },
+ "dragway_south_apron_road": {
+  "width_ft": 20,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -1700,
+    1650
+   ],
+   [
+    -1200,
+    1645
+   ],
+   [
+    -700,
+    1640
+   ]
+  ]
+ },
+ "west_diagonal_road": {
+  "width_ft": 20,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    -2200,
+    800
+   ],
+   [
+    -2000,
+    350
+   ],
+   [
+    -1850,
+    100
+   ],
+   [
+    -1750,
+    -50
+   ],
+   [
+    -1500,
+    -300
+   ],
+   [
+    -1100,
+    -650
+   ],
+   [
+    -900,
+    -800
+   ]
+  ]
+ },
+ "west_infield_pad_road": {
+  "width_ft": 18,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    -1750,
+    -50
+   ],
+   [
+    -1500,
+    60
+   ],
+   [
+    -1330,
+    130
+   ],
+   [
+    -1250,
+    200
+   ]
+  ]
+ },
+ "west_field_road_W": {
+  "width_ft": 16,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    -2250,
+    300
+   ],
+   [
+    -2300,
+    -1000
+   ],
+   [
+    -2400,
+    -1800
+   ],
+   [
+    -2350,
+    -2050
+   ],
+   [
+    -1900,
+    -2150
+   ]
+  ]
+ },
+ "west_field_road_E": {
+  "width_ft": 18,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    -900,
+    -800
+   ],
+   [
+    -950,
+    -1100
+   ],
+   [
+    -1100,
+    -1600
+   ],
+   [
+    -1200,
+    -1900
+   ],
+   [
+    -1250,
+    -2200
+   ]
+  ]
+ },
+ "oval_east_service_road": {
+  "width_ft": 20,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    1180,
+    520
+   ],
+   [
+    1100,
+    350
+   ],
+   [
+    1130,
+    200
+   ],
+   [
+    1175,
+    0
+   ],
+   [
+    1170,
+    -250
+   ],
+   [
+    1100,
+    -480
+   ]
+  ]
+ },
+ "east_long_dirt_road": {
+  "width_ft": 20,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    1650,
+    780
+   ],
+   [
+    1560,
+    420
+   ],
+   [
+    1450,
+    40
+   ],
+   [
+    1350,
+    -380
+   ],
+   [
+    1250,
+    -760
+   ],
+   [
+    1130,
+    -1050
+   ],
+   [
+    1020,
+    -1400
+   ],
+   [
+    900,
+    -1750
+   ]
+  ]
+ },
+ "se_cross_road": {
+  "width_ft": 20,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    900,
+    -720
+   ],
+   [
+    1250,
+    -880
+   ],
+   [
+    1550,
+    -1030
+   ]
+  ]
+ },
+ "oval_west_south_service_road": {
+  "width_ft": 20,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    -1250,
+    200
+   ],
+   [
+    -1180,
+    -100
+   ],
+   [
+    -1080,
+    -450
+   ],
+   [
+    -900,
+    -800
+   ]
+  ]
+ },
+ "south_apron_ring_road": {
+  "width_ft": 24,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -900,
+    -800
+   ],
+   [
+    -640,
+    -950
+   ],
+   [
+    -300,
+    -985
+   ],
+   [
+    300,
+    -985
+   ],
+   [
+    700,
+    -900
+   ],
+   [
+    900,
+    -720
+   ]
+  ]
+ },
+ "short_track_link": {
+  "width_ft": 24,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    90,
+    -985
+   ],
+   [
+    90,
+    -1090
+   ]
+  ]
+ },
+ "short_track_south_road": {
+  "width_ft": 18,
+  "surface": "dirt",
+  "waypoints": [
+   [
+    300,
+    -1480
+   ],
+   [
+    250,
+    -1800
+   ],
+   [
+    100,
+    -2300
+   ]
+  ]
+ },
+ "dragway_parking_road_E": {
+  "width_ft": 20,
+  "surface": "asphalt",
+  "waypoints": [
+   [
+    -700,
+    2650
+   ],
+   [
+    -690,
+    2260
+   ],
+   [
+    -680,
+    1960
+   ]
+  ]
+ }
+}

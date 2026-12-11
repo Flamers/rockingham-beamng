@@ -1,0 +1,153 @@
+"""Phase I1: road ribbons (+skirts), lane lines, oval lines, tunnels -> COLLADA. Run from data/ (after phase_b3)."""
+import numpy as np,importlib.util as _u,json
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import cKDTree
+src=open('../scripts/phase_d3_build.py').read();exec(src[:src.index('def wall_run')])      # Mesh, write_dae, MATS
+for k,c in (('rockingham_asphalt',(0.2,0.2,0.21)),('rockingham_asphalt_old',(0.25,0.25,0.26)),('rockingham_dirt_road',(0.5,0.45,0.35)),('rockingham_cap',(0.25,0.4,0.2)),
+            ('rockingham_line_white',(0.92,0.92,0.9)),('rockingham_line_yellow',(0.9,0.68,0.05))):MATS[k]=c
+_sp=_u.spec_from_file_location('infra_plan','../scripts/infra_plan.py');IP=_u.module_from_spec(_sp);_sp.loader.exec_module(IP)
+FTm=0.3048006096
+Zo=np.load('../build/terrain4096_z_orig.npy').astype('f8')
+OV=np.load('../build/oval_mesh_data.npz');V=OV['V'];SRC='../build/art_src/'
+def newmesh():
+    m=Mesh()
+    for k in MATS:m.t.setdefault(k,[])
+    return m
+Mm=newmesh();M2=newmesh();ML=newmesh()
+def strip(M,mat,A,B,hint,tile=6.0):
+    """quad strip between 3D polylines A and B (n,3); triangles oriented so the normal agrees with hint (3,)"""
+    A=np.asarray(A,float);B=np.asarray(B,float);n=len(A)
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A,axis=0),axis=1))];wd=np.linalg.norm(B-A,axis=1)
+    UV=np.vstack([np.c_[np.zeros(n),s/tile],np.c_[wd/tile,s/tile]]);Vv=np.vstack([A,B]);T=[]
+    for i in range(n-1):
+        a,b,c,d=i,i+1,n+i+1,n+i;T+=[(a,d,c),(a,c,b)]
+    T=np.array(T);fn=np.cross(Vv[T[:,1]]-Vv[T[:,0]],Vv[T[:,2]]-Vv[T[:,0]]).sum(0)
+    if np.dot(fn,hint)<0:T=T[:,[0,2,1]]
+    M.add(mat,Vv,UV,T)
+def lstrip(M,mat,A,B):
+    """line quad strip: UV is a plain 0..1 so a flat colour material is enough; normal up"""
+    strip(M,mat,A,B,(0,0,1),tile=1.0)
+# ------------------------------------------------------------ road ribbons
+RIB,TUN=IP.plan(Zo,V)
+tang=lambda xy:(lambda t:t/(np.linalg.norm(t,axis=1,keepdims=True)+1e-9))(np.gradient(xy,axis=0))
+allpts=np.vstack([R['xy'] for R in RIB]);allhw=np.concatenate([R['w']/2 for R in RIB]);allown=np.concatenate([[i]*len(R['xy']) for i,R in enumerate(RIB)])
+akd=cKDTree(allpts)
+def clear_of_others(i,pts,margin=0.5):
+    """True where the point is not inside another ribbon's corridor"""
+    ok=np.ones(len(pts),bool)
+    for k,p in enumerate(pts):
+        for j in akd.query_ball_point(p,12.0):
+            if allown[j]!=i and np.hypot(*(allpts[j]-p))<allhw[j]+margin:ok[k]=False;break
+    return ok
+def runs(ok,minlen=4):
+    out=[];i=0
+    while i<len(ok):
+        if ok[i]:
+            j=i
+            while j<len(ok) and ok[j]:j+=1
+            if j-i>=minlen:out.append(slice(i,j))
+            i=j
+        else:i+=1
+    return out
+NL=0
+for i,R in enumerate(RIB):
+    xy=R['xy'];t=tang(xy);nl=np.c_[-t[:,1],t[:,0]];hw=R['w'][:,None]/2;z=R['z'];cam=R['cam'];mat='rockingham_dirt_road' if R['surface']=='dirt' else ('rockingham_asphalt_old' if R['region'] in ('public_road','imagery_roads','tunnel_link') else 'rockingham_asphalt')
+    zr=z-cam*hw[:,0];zl=z+cam*hw[:,0]
+    Aa=np.c_[xy-nl*hw,zr];Bb=np.c_[xy+nl*hw,zl]
+    strip(Mm,mat,Aa,Bb,(0,0,1))
+    sk=0.35                                              # skirts hide any gap between the mesh edge and the terrain
+    strip(Mm,mat,Aa-[0,0,sk],Aa,(-nl[len(nl)//2][0],-nl[len(nl)//2][1],0))
+    strip(Mm,mat,Bb,Bb-[0,0,sk],(nl[len(nl)//2][0],nl[len(nl)//2][1],0))
+    # ---- lane lines on asphalt roads
+    if R['surface']!='asphalt' or R['w'].mean()<5.0 or R['name'].startswith('pit_stall'):continue
+    lines=[(-1,0.35,'rockingham_line_white',0.13),(1,0.35,'rockingham_line_white',0.13)]
+    if R['name']=='dragway':lines=[(-1,0.5,'rockingham_line_white',0.15),(1,0.5,'rockingham_line_white',0.15),(0,0.0,'rockingham_line_white',0.15)]
+    if R['region']=='public_road' and R['w'].mean()>6.5:lines+=[(0,-0.09,'rockingham_line_yellow',0.10),(0,0.09,'rockingham_line_yellow',0.10)]
+    for side,inset,lm,lw in lines:
+        lat=np.where(side==0,inset,side*(hw[:,0]-inset))
+        c=xy+nl*lat[:,None];zc=z+cam*lat+0.02
+        ok=clear_of_others(i,c);ok[:4]=False;ok[-4:]=False
+        for sl in runs(ok):
+            cc=c[sl];nn=nl[sl];lz=zc[sl]
+            lstrip(ML,lm,np.c_[cc-nn*lw/2,lz],np.c_[cc+nn*lw/2,lz]);NL+=1
+Vr,UVr,Tr=Mm.arrays()
+write_dae(SRC+'rockingham_roads.dae','rockingham_roads',Vr,UVr,Tr);write_dae(SRC+'rockingham_roads_collision.dae','Colmesh-1',Vr,UVr,Tr)
+print('road ribbons',len(RIB),'tris',sum(len(t) for t in Tr.values()),'line runs',NL)
+# ------------------------------------------------------------ oval lines (follow the mesh columns exactly)
+S,NC,_=V.shape;d_out,d_in,d_toe=OV['d_out'],OV['d_in'],OV['d_toe'];wdt=d_in-d_out
+def colpt(frac):
+    """points on the oval mesh at lateral fraction frac (per station array) of the way outer->inner; z lifted 2 cm"""
+    f=np.clip(frac,0,1)*(NC-1);i0=np.minimum(f.astype(int),NC-2);a=(f-i0)[:,None]
+    r=np.arange(S);P=V[r,i0]*(1-a)+V[r,i0+1]*a;P[:,2]+=0.02;return P
+fr_toe=np.clip((d_toe-d_out)/wdt,0.1,0.9)
+for fr,lw,mt in ((0.9/(wdt*FTm),0.18,'rockingham_line_white'),(fr_toe,0.2,'rockingham_line_white'),(1-1.0/(wdt*FTm),0.18,'rockingham_line_white')):
+    fr=np.broadcast_to(fr,(S,)).copy();C=colpt(fr);C=np.vstack([C,C[:1]])
+    t=np.gradient(C[:,:2],axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;nl=np.c_[-t[:,1],t[:,0]]
+    lstrip(ML,mt,np.c_[C[:,:2]-nl*lw/2,C[:,2]],np.c_[C[:,:2]+nl*lw/2,C[:,2]])
+# ------------------------------------------------------------ drag strip: timing/stage lines across the strip and overhead gantries
+MG=newmesh();MG.t.setdefault('rockingham_steel',[]);MATS['rockingham_steel']=(0.55,0.56,0.58)
+for m_ in (MG,ML):
+    for k in MATS:m_.t.setdefault(k,[])
+def obox(M,mat,c,a,b,h,tv):
+    """oriented box: centre c(3), half sizes a (along tv), b (lateral), h (z)"""
+    tv=np.asarray(tv,float)/np.linalg.norm(tv);nv=np.array([-tv[1],tv[0]]);Vv=[]
+    for sz in (-1,1):
+        for sa,sb in ((-1,-1),(1,-1),(1,1),(-1,1)):
+            p=np.asarray(c[:2])+tv*a*sa+nv*b*sb;Vv.append([p[0],p[1],c[2]+sz*h])
+    Vv=np.array(Vv);T=[(0,2,1),(0,3,2),(4,5,6),(4,6,7)]
+    for k in range(4):
+        i,j=k,(k+1)%4;T+=[(i,j,4+j),(i,4+j,4+i)]
+    T=np.array(T);fn=np.cross(Vv[T[:,1]]-Vv[T[:,0]],Vv[T[:,2]]-Vv[T[:,0]])
+    cen=Vv.mean(0);fc=(Vv[T[:,0]]+Vv[T[:,1]]+Vv[T[:,2]])/3
+    flip=((fc-cen)*fn).sum(1)<0;T[flip]=T[flip][:,[0,2,1]]
+    M.add(mat,Vv,np.zeros((8,2)),T)
+DR=[R for R in RIB if R['name']=='dragway']
+if DR:
+    R=DR[0];xy=R['xy'];sd=np.r_[0,np.cumsum(np.hypot(*np.diff(xy,axis=0).T))];hwd=R['w'][0]/2
+    for sg,kind in ((20.0,'stage'),(20.0+201.17,'eighth'),(20.0+304.8,'thousand'),(20.0+402.34,'finish')):
+        i=int(np.searchsorted(sd,sg));p=xy[i];tv=xy[min(i+2,len(xy)-1)]-xy[max(i-2,0)];tv/=np.linalg.norm(tv);nv=np.array([-tv[1],tv[0]]);zc=R['z'][i]
+        c0=p-nv*(hwd-0.45);c1=p+nv*(hwd-0.45);w2=0.3 if kind!='stage' else 0.2;zz2=[zc+0.02,zc+0.02]
+        lstrip(ML,'rockingham_line_white',np.c_[np.array([c0-tv*w2,c1-tv*w2]),zz2],np.c_[np.array([c0+tv*w2,c1+tv*w2]),zz2])
+        if kind in ('stage','eighth','finish'):          # overhead gantry: two legs, a truss beam, light/camera pods over each lane
+            for sg2 in (-1,1):
+                pp=p+nv*sg2*(hwd+2.2);zg=float(IP.zsamp(Zo,[pp[0]],[pp[1]])[0])
+                obox(MG,'rockingham_steel',[pp[0],pp[1],zg+3.6],0.28,0.28,3.8,tv)
+            top=zc+7.2
+            obox(MG,'rockingham_steel',[p[0],p[1],top],0.35,hwd+2.6,0.35,tv)
+            obox(MG,'rockingham_steel',[p[0],p[1],top-0.5],0.12,hwd+2.4,0.12,tv)
+            for ln_ in (-0.5,0.5):
+                pc=p+nv*ln_*hwd;obox(MG,'rockingham_steel',[pc[0],pc[1],top-1.0],0.35,0.45,0.35,tv)
+            obox(MG,'rockingham_steel',[p[0],p[1],top+0.9],0.1,hwd*0.6,0.5,tv)      # sign / timing board
+Vg,UVg,Tg=MG.arrays();write_dae(SRC+'rockingham_gantries.dae','rockingham_gantries',Vg,UVg,Tg);write_dae(SRC+'rockingham_gantries_collision.dae','Colmesh-1',Vg,UVg,Tg)
+Vl,UVl,Tl=ML.arrays();write_dae(SRC+'rockingham_lines.dae','rockingham_lines',Vl,UVl,Tl)
+# ------------------------------------------------------------ tunnels
+hwI=IP.TW/2;WT=IP.WT;step=2
+sm=lambda a,s:gaussian_filter1d(a,s,mode='nearest')
+for T in TUN:
+    ix=np.r_[np.arange(0,len(T['xy']),step),len(T['xy'])-1];xy=T['xy'][ix];f=T['floor'][ix];roof=T['roof'][ix];cov=T['covered'][ix];inb=T['inband'][ix];u=T['u'];nl=np.array([-u[1],u[0]])
+    P=lambda lat,z:np.c_[xy+(np.outer(lat,nl) if np.ndim(lat) else lat*nl),z]
+    zl=IP.zsamp(Zo,*(xy+nl*(hwI+WT)).T);zr=IP.zsamp(Zo,*(xy-nl*(hwI+WT)).T)
+    strip(M2,'rockingham_asphalt',P(hwI,f+0.02),P(-hwI,f+0.02),(0,0,1))
+    # wall tops: roof level where covered; elsewhere a smooth line 0.2 m above natural ground (never below floor+0.7)
+    open_l=sm(np.maximum(zl,f+0.7),6)+0.2;open_r=sm(np.maximum(zr,f+0.7),6)+0.2
+    for sgn,wo in ((1,open_l),(-1,open_r)):
+        wtop=np.where(cov,roof+WT,wo)
+        lat_in=sgn*hwI;lat_out=sgn*(hwI+WT);zb=f-0.8
+        strip(M2,'rockingham_concrete',P(lat_in,zb),P(lat_in,wtop),(-sgn*nl[0],-sgn*nl[1],0))
+        strip(M2,'rockingham_concrete',P(lat_out,zb),P(lat_out,wtop),(sgn*nl[0],sgn*nl[1],0))
+        strip(M2,'rockingham_concrete',P(lat_in,wtop),P(lat_out,wtop),(0,0,1))
+    idx=np.nonzero(cov)[0]
+    if len(idx):
+        for a in np.split(idx,np.nonzero(np.diff(idx)>1)[0]+1):
+            if len(a)<2:continue
+            strip(M2,'rockingham_concrete',P(hwI+WT,roof)[a],P(-hwI-WT,roof)[a],(0,0,-1))
+            strip(M2,'rockingham_concrete',P(hwI+WT,roof+WT)[a],P(-hwI-WT,roof+WT)[a],(0,0,1))
+            ob=np.array([k for k in a if not inb[k]])
+            if len(ob)>=2:
+                lats=np.linspace(5.2,-5.2,13)         # grass cap following the natural ground, wider than the carved trench
+                rows=[np.c_[xy[ob]+nl*l,IP.zsamp(Zo,*(xy[ob]+nl*l).T)+(0.03 if abs(l)<4.6 else -0.01)] for l in lats]
+                for r0,r1 in zip(rows[:-1],rows[1:]):strip(M2,'rockingham_cap',r0,r1,(0,0,1),tile=4.0)
+Vt,UVt,Tt=M2.arrays()
+write_dae(SRC+'rockingham_tunnels.dae','rockingham_tunnels',Vt,UVt,Tt);write_dae(SRC+'rockingham_tunnels_collision.dae','Colmesh-1',Vt,UVt,Tt)
+print('tunnel tris',sum(len(t) for t in Tt.values()),'| lines tris',sum(len(t) for t in Tl.values()))
+json.dump([dict(name=T['name'],covered_pct=float(T['covered'].mean()*100),floor_min=float(T['floor'].min()),floor_max=float(T['floor'].max())) for T in TUN],open('../build/tunnels_info.json','w'),indent=1)

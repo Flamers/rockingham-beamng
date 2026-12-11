@@ -1,0 +1,20 @@
+# bulk source data, downloads and build outputs are not versioned (see README)
+data/*
+!data/*.json
+!data/*.csv
+!data/*.md
+build/*.zip
+build/levels/
+build/art/
+build/art_src/
+build/prev/
+build/*.npy
+build/*.npz
+build/*.png
+build/*.tif
+build/*.log
+feedback/
+review-receipts/
+**/review-receipts/
+__pycache__/
+*.pyc

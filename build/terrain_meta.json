@@ -1,0 +1,14 @@
+{
+ "size_px": 2048,
+ "metres_per_px": 1.0,
+ "z_min_m": 110.0,
+ "z_max_m": 145.0,
+ "height_range_m": 35.0,
+ "origin_ftUS": [
+  1817120.0,
+  446211.0
+ ],
+ "crs": "NAD83(2011)/NC ftUS (EPSG:6543) + NAVD88",
+ "data_valid_halfwidth_m": 731.52146304,
+ "note": "image row 0 = north; set BeamNG import maxHeight = height_range_m, terrain base z = z_min_m"
+}

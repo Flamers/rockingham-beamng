@@ -1,0 +1,20 @@
+{
+ "oval_outer_wall": {
+  "stations": 2570
+ },
+ "oval_inner_wall": {
+  "stations": 2570
+ },
+ "pit_wall_track_side": {
+  "length_ft": 1025.9313941974874
+ },
+ "pit_wall_infield_side": {
+  "length_ft": 1025.9313941974876
+ },
+ "dragway_wall_south": {
+  "length_ft": 3300.2631923895055
+ },
+ "dragway_wall_north": {
+  "length_ft": 3300.157493526787
+ }
+}

@@ -1,0 +1,257 @@
+version 0.4.2
+PASS items.level.json: 108 lines, one JSON object per line, all with class
+PASS object names unique
+PASS every __parent resolves to a SimGroup
+PASS MissionGroup present
+PASS terrain file exists
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_oval.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_walls.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_fence.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_roads.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_tunnels.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_gantries.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_lines.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_startline.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_00.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_01.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_02.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_03.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_04.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_05.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_06.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_07.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_08.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_09.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_10.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_11.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_12.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_13.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_14.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_15.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_16.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_17.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_18.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_19.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_20.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_21.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_22.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_24.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_25.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_26.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_27.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_28.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_29.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_30.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_31.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_32.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_33.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_34.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_35.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_36.dae
+PASS DecalRoad oval_ai_line: nodes [x,y,z,width]
+PASS DecalRoad infield_course_00: nodes [x,y,z,width]
+PASS DecalRoad infield_course_01: nodes [x,y,z,width]
+PASS DecalRoad infield_course_02: nodes [x,y,z,width]
+PASS DecalRoad infield_course_03: nodes [x,y,z,width]
+PASS DecalRoad infield_course_04: nodes [x,y,z,width]
+PASS DecalRoad infield_course_05: nodes [x,y,z,width]
+PASS DecalRoad infield_course_06: nodes [x,y,z,width]
+PASS DecalRoad south_short_tracks_00: nodes [x,y,z,width]
+PASS DecalRoad south_short_tracks_01: nodes [x,y,z,width]
+PASS DecalRoad dragway_lane_A: nodes [x,y,z,width]
+PASS DecalRoad dragway_lane_B: nodes [x,y,z,width]
+PASS DecalRoad pit_road_lane: nodes [x,y,z,width]
+PASS DecalRoad pit_stall_apron: nodes [x,y,z,width]
+PASS DecalRoad pit_entrance: nodes [x,y,z,width]
+PASS DecalRoad pit_exit: nodes [x,y,z,width]
+PASS DecalRoad public_paved_00: nodes [x,y,z,width]
+PASS DecalRoad public_paved_01: nodes [x,y,z,width]
+PASS DecalRoad public_paved_02: nodes [x,y,z,width]
+PASS DecalRoad public_paved_03: nodes [x,y,z,width]
+PASS DecalRoad public_paved_04: nodes [x,y,z,width]
+PASS DecalRoad public_paved_05: nodes [x,y,z,width]
+PASS DecalRoad public_paved_06: nodes [x,y,z,width]
+PASS DecalRoad public_paved_07: nodes [x,y,z,width]
+PASS DecalRoad public_paved_08: nodes [x,y,z,width]
+PASS DecalRoad public_paved_09: nodes [x,y,z,width]
+PASS DecalRoad public_paved_10: nodes [x,y,z,width]
+PASS DecalRoad public_paved_11: nodes [x,y,z,width]
+PASS DecalRoad public_paved_12: nodes [x,y,z,width]
+PASS DecalRoad public_paved_13: nodes [x,y,z,width]
+PASS DecalRoad public_paved_14: nodes [x,y,z,width]
+PASS DecalRoad public_paved_15: nodes [x,y,z,width]
+PASS DecalRoad public_paved_16: nodes [x,y,z,width]
+PASS DecalRoad dragway_return_road: nodes [x,y,z,width]
+PASS DecalRoad dragway_north_road_1: nodes [x,y,z,width]
+PASS DecalRoad dragway_north_road_2: nodes [x,y,z,width]
+PASS DecalRoad dragway_link_N: nodes [x,y,z,width]
+PASS DecalRoad dragway_access_S: nodes [x,y,z,width]
+PASS DecalRoad dragway_diagonal_S: nodes [x,y,z,width]
+PASS DecalRoad dragway_service_S: nodes [x,y,z,width]
+PASS DecalRoad dragway_south_apron_road: nodes [x,y,z,width]
+PASS DecalRoad west_diagonal_road: nodes [x,y,z,width]
+PASS DecalRoad west_infield_pad_road: nodes [x,y,z,width]
+PASS DecalRoad west_field_road_W: nodes [x,y,z,width]
+PASS DecalRoad west_field_road_E: nodes [x,y,z,width]
+PASS DecalRoad oval_east_service_road: nodes [x,y,z,width]
+PASS DecalRoad east_long_dirt_road: nodes [x,y,z,width]
+PASS DecalRoad se_cross_road: nodes [x,y,z,width]
+PASS DecalRoad oval_west_south_service_road: nodes [x,y,z,width]
+PASS DecalRoad south_apron_ring_road: nodes [x,y,z,width]
+PASS DecalRoad short_track_link: nodes [x,y,z,width]
+PASS DecalRoad short_track_south_road: nodes [x,y,z,width]
+PASS DecalRoad dragway_parking_road_E: nodes [x,y,z,width]
+PASS road material defined: rockingham_clear
+PASS default spawn exists
+PASS spawn spawns_startfinish has SpawnSphere + preview
+PASS spawn spawns_track_entrance has SpawnSphere + preview
+PASS spawn spawns_drag_start has SpawnSphere + preview
+PASS spawn spawns_small_track_entrance has SpawnSphere + preview
+PASS preview.png
+PASS .ter header version 9, size 4096
+PASS .ter length exact, materials ['rockingham_grass', 'rockingham_lawn', 'rockingham_asphalt', 'rockingham_gravel']
+PASS every .ter material has a TerrainMaterial
+PASS texture set defined
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_grass_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_lawn_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_asphalt_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_baseColor.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_normal.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_roughness.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_ao.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_height.png
+PASS terrain texture exists: /levels/rockingham/art/terrains/rockingham_gravel_height.png
+PASS bld_00.dae: base00>start01, 89084 tris, nodes ['bld_00_a2', 'Colmesh-1']
+PASS bld_01.dae: base00>start01, 28 tris, nodes ['bld_01_a2', 'Colmesh-1']
+PASS bld_02.dae: base00>start01, 9488 tris, nodes ['bld_02_a2', 'Colmesh-1']
+PASS bld_03.dae: base00>start01, 164 tris, nodes ['bld_03_a2', 'Colmesh-1']
+PASS bld_04.dae: base00>start01, 28 tris, nodes ['bld_04_a2', 'Colmesh-1']
+PASS bld_05.dae: base00>start01, 140 tris, nodes ['bld_05_a2', 'Colmesh-1']
+PASS bld_06.dae: base00>start01, 28 tris, nodes ['bld_06_a2', 'Colmesh-1']
+PASS bld_07.dae: base00>start01, 28 tris, nodes ['bld_07_a2', 'Colmesh-1']
+PASS bld_08.dae: base00>start01, 116 tris, nodes ['bld_08_a2', 'Colmesh-1']
+PASS bld_09.dae: base00>start01, 116 tris, nodes ['bld_09_a2', 'Colmesh-1']
+PASS bld_10.dae: base00>start01, 28 tris, nodes ['bld_10_a2', 'Colmesh-1']
+PASS bld_11.dae: base00>start01, 28 tris, nodes ['bld_11_a2', 'Colmesh-1']
+PASS bld_12.dae: base00>start01, 28 tris, nodes ['bld_12_a2', 'Colmesh-1']
+PASS bld_13.dae: base00>start01, 28 tris, nodes ['bld_13_a2', 'Colmesh-1']
+PASS bld_14.dae: base00>start01, 28 tris, nodes ['bld_14_a2', 'Colmesh-1']
+PASS bld_15.dae: base00>start01, 116 tris, nodes ['bld_15_a2', 'Colmesh-1']
+PASS bld_16.dae: base00>start01, 116 tris, nodes ['bld_16_a2', 'Colmesh-1']
+PASS bld_17.dae: base00>start01, 28 tris, nodes ['bld_17_a2', 'Colmesh-1']
+PASS bld_18.dae: base00>start01, 28 tris, nodes ['bld_18_a2', 'Colmesh-1']
+PASS bld_19.dae: base00>start01, 28 tris, nodes ['bld_19_a2', 'Colmesh-1']
+PASS bld_20.dae: base00>start01, 92 tris, nodes ['bld_20_a2', 'Colmesh-1']
+PASS bld_21.dae: base00>start01, 28 tris, nodes ['bld_21_a2', 'Colmesh-1']
+PASS bld_22.dae: base00>start01, 92 tris, nodes ['bld_22_a2', 'Colmesh-1']
+PASS bld_24.dae: base00>start01, 28 tris, nodes ['bld_24_a2', 'Colmesh-1']
+PASS bld_25.dae: base00>start01, 92 tris, nodes ['bld_25_a2', 'Colmesh-1']
+PASS bld_26.dae: base00>start01, 28 tris, nodes ['bld_26_a2', 'Colmesh-1']
+PASS bld_27.dae: base00>start01, 28 tris, nodes ['bld_27_a2', 'Colmesh-1']
+PASS bld_28.dae: base00>start01, 28 tris, nodes ['bld_28_a2', 'Colmesh-1']
+PASS bld_29.dae: base00>start01, 92 tris, nodes ['bld_29_a2', 'Colmesh-1']
+PASS bld_30.dae: base00>start01, 92 tris, nodes ['bld_30_a2', 'Colmesh-1']
+PASS bld_31.dae: base00>start01, 28 tris, nodes ['bld_31_a2', 'Colmesh-1']
+PASS bld_32.dae: base00>start01, 28 tris, nodes ['bld_32_a2', 'Colmesh-1']
+PASS bld_33.dae: base00>start01, 68 tris, nodes ['bld_33_a2', 'Colmesh-1']
+PASS bld_34.dae: base00>start01, 28 tris, nodes ['bld_34_a2', 'Colmesh-1']
+PASS bld_35.dae: base00>start01, 28 tris, nodes ['bld_35_a2', 'Colmesh-1']
+PASS bld_36.dae: base00>start01, 28 tris, nodes ['bld_36_a2', 'Colmesh-1']
+PASS rockingham_fence.dae: base00>start01, 64384 tris, nodes ['rockingham_fence_a2', 'Colmesh-1']
+PASS rockingham_gantries.dae: base00>start01, 504 tris, nodes ['rockingham_gantries_a2', 'Colmesh-1']
+PASS rockingham_lines.dae: base00>start01, 91138 tris, nodes ['rockingham_lines_a2']
+PASS rockingham_oval.dae: base00>start01, 336670 tris, nodes ['rockingham_oval_a2', 'Colmesh-1']
+PASS rockingham_roads.dae: base00>start01, 185280 tris, nodes ['rockingham_roads_a2', 'Colmesh-1']
+PASS rockingham_startline.dae: base00>start01, 138 tris, nodes ['rockingham_startline_a2']
+PASS rockingham_tunnels.dae: base00>start01, 9508 tris, nodes ['rockingham_tunnels_a2', 'Colmesh-1']
+PASS rockingham_walls.dae: base00>start01, 75576 tris, nodes ['rockingham_walls_a2', 'Colmesh-1']
+PASS rockingham_pine.dae: base00>start01, 336 tris, nodes ['rockingham_pine_a2']
+PASS rockingham_pine2.dae: base00>start01, 360 tris, nodes ['rockingham_pine2_a2']
+PASS every DAE material has a main.materials.json entry: rockingham_asphalt,rockingham_building_wall,rockingham_cap,rockingham_concrete,rockingham_dirt_road,rockingham_facade_block,rockingham_facade_office,rockingham_facade_shed,rockingham_fence,rockingham_fence_post,rockingham_grandstand,rockingham_line_white,rockingham_line_yellow,rockingham_pine_bark,rockingham_pine_needles,rockingham_roof,rockingham_roof_flat,rockingham_startline,rockingham_steel
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt_old.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt_old.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_asphalt_old.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_cap.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_cap.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_cap.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_concrete.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_concrete.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_concrete.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_building_wall.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_building_wall.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_building_wall.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_roof.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_roof.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_roof.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_grandstand.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_grandstand.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_grandstand.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_dirt_road.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_dirt_road.normal.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_dirt_road.data.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_fence.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_facade_office.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_facade_shed.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_facade_block.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_startline.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_clear.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_seats.color.png
+PASS material texture exists: /levels/rockingham/art/textures/rockingham_pine_needles.color.png
+PASS forest4: 10308 items, type/pos/rotationMatrix/scale
+PASS forest shapes exist
+
+OVERALL: PASS
