@@ -4,6 +4,7 @@ data/*
 !data/*.csv
 !data/*.md
 build/*.zip
+!build/rockingham_level_v0.4.2.zip
 build/levels/
 build/art/
 build/art_src/
