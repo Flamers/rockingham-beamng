@@ -123,6 +123,16 @@ for _n,_end in (('pit_entrance',0),('pit_exit',-1)):
     _xy=_pc[_n+'_xy'];_s=np.r_[0,np.cumsum(np.hypot(*np.diff(_xy,axis=0).T))]
     _m_=(_s<45) if _end==0 else (_s>_s[-1]-45)
     _xy=_xy[_m_];_cut.append((np.concatenate([np.linspace(u,v,40) for u,v in zip(_xy[:-1],_xy[1:])]),_pc[_n+'_w'].max()/2+3.0))
+# every road that meets the oval's inner edge (infield course ends, links) also opens the inner wall so the infield is reachable from the track
+_Mv=np.load('../build/oval_mesh_data.npz')['V'];_ie=cKDTree(_Mv[:,-1,:2]);_nj=0
+for _a,_b in zip(_r,_m):
+    if _b['name'].startswith(('pit_','oval_ai')) or _b['surface']=='dirt' or len(_a)<2:continue
+    _P=np.array([n[:2] for n in _a],float);_W=np.array([n[3] for n in _a],float)
+    for _e in (0,-1):
+        _d=_ie.query(_P[_e])[0]
+        if _d<3.0:
+            _q=_ie.query(_P[_e])[1];_c=np.array([_P[_e],_Mv[_q,-1,:2]]);_cut.append((np.concatenate([np.linspace(_c[0],_c[1],12)]),_W[_e]/2+5.0));_nj+=1
+print('inner-wall openings for infield / link roads:',_nj)
 _trees=[(cKDTree(c),w) for c,w in _cut]
 def keep_segments(xy):
     """yield index slices of xy (metres) that are not within a pit access-road corridor"""
@@ -158,9 +168,23 @@ def line_wall(name,pts_ft,h_ft,th=0.3):
     xy=np.c_[np.interp(k,seg,pts[:,0]),np.interp(k,seg,pts[:,1])];zs=zt(xy[:,0],xy[:,1])
     for sl_ in keep_segments(xy):wall_run(walls_m,xy[sl_],zs[sl_],h_ft*FT,th)
     info[name]=dict(length_ft=float(seg[-1]/FT))
-sl=0.108;a=np.arctan(sl);nn=np.array([-np.sin(a),np.cos(a)])
-for nm,off in [('pit_wall_track_side',12.5),('pit_wall_infield_side',-30.5)]:
-    xs=np.linspace(-690,330,40);line_wall(nm,[(x+off*nn[0],297+sl*(x+670)+off*nn[1]) for x in xs],3.3)
+# pit walls follow the actual pit lane / stall apron geometry (offset polylines), not straight imagery fits
+_byn={_b['name']:np.array([n[:2] for n in _a],float) for _a,_b in zip(_r,_m)}
+_byw={_b['name']:np.mean([n[3] for n in _a]) for _a,_b in zip(_r,_m)}
+def _offs(P,off):
+    t=np.gradient(P,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;return P+np.c_[-t[:,1],t[:,0]]*off
+def pit_wall(name,P,side_pts,off,h_ft=3.3,trim=0.0):
+    seg=np.r_[0,np.cumsum(np.hypot(*np.diff(P,axis=0).T))];k=np.arange(trim,seg[-1]-trim+0.01,2.0)
+    C=np.c_[np.interp(k,seg,P[:,0]),np.interp(k,seg,P[:,1])];C=np.c_[gaussian_filter1d(C[:,0],2,mode='nearest'),gaussian_filter1d(C[:,1],2,mode='nearest')]
+    xy=_offs(C,off);zs=zt(xy[:,0],xy[:,1]);zs=gaussian_filter1d(zs,2,mode='nearest')
+    for sl_ in keep_segments(xy):wall_run(walls_m,xy[sl_],zs[sl_]+0.05,h_ft*FT,0.3,bury=0.4)
+    info[name]=dict(length_m=float(seg[-1]))
+if 'pit_road_lane' in _byn and 'pit_stall_apron' in _byn:
+    Lp=_byn['pit_road_lane'];Ap=_byn['pit_stall_apron'];ie=_Mv[:,-1,:2]
+    # side of the lane that faces the oval inner edge
+    mid=Lp[len(Lp)//2];nrm=_offs(Lp,1.0)[len(Lp)//2]-Lp[len(Lp)//2];tr=ie[_ie.query(mid)[1]]-mid;sg=1.0 if np.dot(nrm,tr)>0 else -1.0
+    pit_wall('pit_wall_track_side',Lp,None,sg*(_byw['pit_road_lane']/2+0.4),trim=0.0)
+    pit_wall('pit_wall_infield_side',Ap,None,-sg*(_byw['pit_stall_apron']/2+0.4),trim=0.0)
 line_wall('dragway_wall_south',[(x,1717.6+0.01263*(x+3900)) for x in np.linspace(-3950,-650,80)],3.0)
 line_wall('dragway_wall_north',[(x,1795.8+0.00977*(x+3900)) for x in np.linspace(-3950,-650,80)],3.0)
 bm=Mesh()  # buildings are produced by phase_h2_buildings.py

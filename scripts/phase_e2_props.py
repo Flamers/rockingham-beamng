@@ -13,13 +13,15 @@ from PIL import ImageDraw
 def needle_texture(seed=3,W=512,H=256):
     r=np.random.default_rng(seed);S=2;im=Image.new('RGBA',(W*S,H*S),(52,86,38,0));d=ImageDraw.Draw(im)
     d.line([(0,H*S//2),(W*S,H*S//2)],fill=(70,52,34,255),width=5)               # branch stem (u runs along the branch)
-    for x in np.linspace(20,W*S-60,16):                                         # twigs
+    for x in np.linspace(20,W*S-60,28):                                         # twigs
         for sg in (-1,1):
             ang=np.radians(sg*r.uniform(35,70));L=r.uniform(.28,.5)*H*S*(1-0.5*x/(W*S))
             x1,y1=x+np.cos(ang)*L*1.1,H*S/2+np.sin(ang)*L;d.line([(x,H*S/2),(x1,y1)],fill=(78,58,36,255),width=3)
-            for k in range(46):                                                 # needles along the twig
+            for k in range(130):                                                 # needles along the twig
                 t=r.uniform(.05,1);px,py=x+(x1-x)*t,H*S/2+(y1-H*S/2)*t;a2=ang+np.radians(r.uniform(-50,50))+(0 if r.random()<.5 else np.pi*0)
-                l=r.uniform(30,56);c=int(r.uniform(-14,14));d.line([(px,py),(px+np.cos(a2)*l,py+np.sin(a2)*l)],fill=(58+c,98+c,40+c//2,255),width=2)
+                l=r.uniform(34,66);c=int(r.uniform(-14,14));d.line([(px,py),(px+np.cos(a2)*l,py+np.sin(a2)*l)],fill=(58+c,98+c,40+c//2,255),width=3)
+    from PIL import ImageFilter
+    a_=im.split()[3].filter(ImageFilter.MaxFilter(5));im.putalpha(a_)                                  # fatten the needle clusters so the card reads as dense foliage
     im=im.resize((W,H),Image.LANCZOS);return im
 def pine(seed,cols):
     r=np.random.default_rng(seed);Vb=[];Tb=[];Vn=[];Tn=[];UVn=[];UVb=[]
@@ -34,10 +36,10 @@ def pine(seed,cols):
     z=r.uniform(3.4,4.3);zt=9.9
     while z<zt:
         f=(z-3.4)/(zt-3.4);crown=np.clip(np.sin(np.pi*min(f*1.15+0.05,1.0))**0.7,0.12,1)       # crown length profile
-        nb=int(round(5-2.0*f+r.uniform(-.6,.6)));ph=r.uniform(0,2*np.pi)
+        nb=int(round(6.2-2.2*f+r.uniform(-.6,.6)));ph=r.uniform(0,2*np.pi)
         for b in range(nb):
             phi=ph+2*np.pi*b/nb+r.uniform(-.3,.3);Lb=(0.7+2.1*crown)*r.uniform(.8,1.2);droop=r.uniform(.25,.7)*(1-0.6*f)
-            ca,sa=np.cos(phi),np.sin(phi);hw=0.55*Lb*0.5+0.15
+            ca,sa=np.cos(phi),np.sin(phi);hw=0.55*Lb*0.5+0.15;hw*=1.5
             pts=[(0.05,z),(Lb*.55,z+0.12-droop*.35),(Lb,z-droop)]
             for orient in (0,1):                                               # flat card + crossed vertical card
                 base=len(Vn);wv=np.array([-sa,ca,0]) if orient==0 else np.array([0,0,1.0])
@@ -47,7 +49,7 @@ def pine(seed,cols):
                         Vn.append(np.array([rr*ca,rr*sa,zz])+wv*w*sg);UVn.append([si/2.0,0.5+0.5*sg])
                 for si in range(2):
                     i0=base+si*2;Tn+=[(i0,i0+2,i0+3),(i0,i0+3,i0+1)]
-        z+=r.uniform(.6,.85)
+        z+=r.uniform(.55,.78)
     nb_=len(Vb);V=np.vstack([np.array(Vb),np.array(Vn)]);UV=np.vstack([np.array(UVb),np.array(UVn)])
     T={'rockingham_pine_bark':np.array(Tb),'rockingham_pine_needles':np.array(Tn)+nb_}
     return V,UV,T

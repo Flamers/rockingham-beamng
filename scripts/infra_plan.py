@@ -12,6 +12,7 @@ sstep=lambda t:(lambda c:c*c*(3-2*c))(np.clip(t,0,1))
 # tunnel centre lines traced from the aerial photo (ft, local frame): infield mouth -> outside portal
 TUNNELS=[('tunnel_1',(747,143),(953,353)),('tunnel_2',(797,83),(1017,283))]
 TW=6.4;TH=4.6;WT=0.4      # internal width / height / wall thickness (m)
+CAM_SHORT=0.20            # banked turns of the south short tracks (LiDAR shows 9-12 deg in the turns)
 CAM_MAX=0.025             # |cross fall| cap on road surfaces (tan, ~1.4 deg)
 CARVE_DROP=0.10;CARVE_CORE=0.6;CARVE_BLEND=5.5     # wide, gentle grading between road edge and natural ground
 SURF_OV=json.load(open('../build/road_surface_overrides.json'))   # imagery-checked surface corrections
@@ -47,7 +48,7 @@ def _raw_ribbons(Z,V):
         if m['name'].startswith('south_short_tracks'):          # LiDAR shows ~10 deg of terrain cross-slope in the turns: cap the road cross fall
             t=np.gradient(xy,axis=0);t/=np.linalg.norm(t,axis=1,keepdims=True)+1e-9;nl=np.c_[-t[:,1],t[:,0]]
             zl=zsamp(Zs,*(xy+nl*w[:,None]/2).T);zr=zsamp(Zs,*(xy-nl*w[:,None]/2).T)
-            cam=np.clip(gaussian_filter1d((zl-zr)/w,6,mode='nearest'),-CAM_MAX,CAM_MAX)
+            cam=np.clip(gaussian_filter1d((zl-zr)/w,4,mode='nearest'),-CAM_SHORT,CAM_SHORT)
         out.append(dict(name=m['name'],surface=SURF_OV.get(m['name'],m.get('surface','asphalt')),region=m['region'],xy=xy,z=z,w=w,cam=cam,fixed=[False,False]))
     return out
 def _bezier(P0,P1,P2,P3,step=1.5):
@@ -79,6 +80,7 @@ def _junctions(rib,V,Lb=18.0):
     pts=[];own=[];zz=[]
     for i,R in enumerate(rib):pts.append(R['xy']);zz.append(R['z']);own+= [i]*len(R['xy'])
     pts=np.vstack(pts);zz=np.concatenate(zz);own=np.array(own);kd=cKDTree(pts)
+    loc=np.concatenate([np.arange(len(R['xy'])) for R in rib])
     E0=np.c_[V[::3,0,:],np.zeros(len(V[::3]))];E1=np.c_[V[::3,-1,:],np.ones(len(V[::3]))]
     Eall=np.vstack([E0,E1]);ekd=cKDTree(Eall[:,:2]);nj=0
     for i,R in enumerate(rib):
@@ -87,9 +89,10 @@ def _junctions(rib,V,Lb=18.0):
             xy,z,w,cam=R['xy'],R['z'],R['w'],R['cam']
             if end==0:xy,z,w,cam=xy[::-1],z[::-1],w[::-1],cam[::-1]
             p=xy[-1];t=xy[-1]-xy[-4];t/=np.linalg.norm(t)+1e-9
-            best=None
-            for j in kd.query_ball_point(p,Lb):
-                if own[j]==i:continue
+            best=None;Ls=50.0 if R['name'].startswith(('south_short','short_track')) else Lb     # short-track loops: close gaps up to 50 m
+            eidx=0 if end==0 else len(R['xy'])-1
+            for j in kd.query_ball_point(p,Ls):
+                if own[j]==i and abs(int(loc[j])-eidx)*1.5<90:continue     # own ribbon only counts if it is well along the track (closing a loop)
                 v=pts[j]-p;dv=np.linalg.norm(v)
                 if dv>1.0 and np.dot(v,t)/dv<0.5:continue
                 if best is None or dv<best[0]:best=(dv,pts[j],zz[j]+0.015,0.4)
@@ -166,6 +169,14 @@ def _dragway(rib,width=18.3):
     (xa,za),(xb,zb)=rs(A,0),rs(B,0)
     D=dict(name='dragway',surface='asphalt',region='dragway',xy=(xa+xb)/2,z=gaussian_filter1d((za+zb)/2,6,mode='nearest'),w=np.full(n,width),cam=np.zeros(n),fixed=[False,False])
     rib.remove(A);rib.remove(B);rib.append(D)
+    # staging / approach pad before the start line (east end) and a link to the apron road, so the strip is reached over asphalt
+    xy0=D['xy'];u=xy0[0]-xy0[6];u/=np.linalg.norm(u);m=int(70/1.5)+1;sp=xy0[0]+np.outer(np.linspace(1,0,m),u*70)
+    z0=float(D['z'][0]);rib.append(dict(name='dragway_staging',surface='asphalt',region='dragway',xy=sp,z=np.full(m,z0),w=np.full(m,26.0),cam=np.zeros(m),fixed=[False,False]))
+    if 'dragway_south_apron_road' in byn:
+        ar=byn['dragway_south_apron_road'];e=-1 if np.hypot(*(ar['xy'][-1]-xy0[0]))<np.hypot(*(ar['xy'][0]-xy0[0])) else 0
+        P0=ar['xy'][e];tr=ar['xy'][e]-ar['xy'][e-3 if e==-1 else 3];tr/=np.linalg.norm(tr)+1e-9;P3=xy0[0]+u*35;d=np.linalg.norm(P3-P0)
+        lk=_bezier(P0,P0+tr*0.4*d,P3+(P0-P3)*0.0+np.array([-u[1],u[0]])*0,P3,1.5);s_=_arc(lk);zt=float(ar['z'][e])
+        zz=zt*(1-sstep(s_/s_[-1]))+z0*sstep(s_/s_[-1]);rib.append(dict(name='dragway_approach',surface='asphalt',region='dragway',xy=lk,z=zz,w=np.full(len(lk),7.5),cam=np.zeros(len(lk)),fixed=[False,True]))
 def tunnels(Zorig,V):
     """plan both tunnels. returns list of dict(name,xy,floor,roof,top,covered,inband,zg)"""
     tr=cKDTree(V.reshape(-1,3)[:,:2]);Vz=V.reshape(-1,3)[:,2]

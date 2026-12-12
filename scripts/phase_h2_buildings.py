@@ -14,6 +14,21 @@ pr=np.load('oval_midline_profiles.npz');MX,MY,NX,NY=pr['X'],pr['Y'],pr['nx'],pr[
 ec=np.load('edge_curves.npz');d_out=ec['d_out']
 from scipy.spatial import cKDTree
 V=np.load('../build/oval_mesh_data.npz')['V'];trk=cKDTree(np.vstack([V[:,0,:2],V[:,-1,:2]]))
+# road corridors (asphalt roads, tracks, pit): a building must never sit on a road
+_rd=json.load(open('../build/levels/rockingham/roads.json'));_rm=json.load(open('../build/levels/rockingham/roads_meta.json'))
+_rp=[];_rh=[]
+for _r,_m in zip(_rd,_rm):
+    if _m['surface']=='dirt' or _m['name']=='oval_ai_line' or len(_r)<2:continue
+    _P=np.array([n[:2] for n in _r],float);_W=np.array([n[3] for n in _r],float)
+    _s=np.r_[0,np.cumsum(np.hypot(*np.diff(_P,axis=0).T))];_k=np.arange(0,_s[-1]+.01,2.0)
+    _rp.append(np.c_[np.interp(_k,_s,_P[:,0]),np.interp(_k,_s,_P[:,1])]);_rh.append(np.interp(_k,_s,_W)/2)
+_rkd=cKDTree(np.vstack(_rp));_rhw=np.concatenate(_rh)
+def on_road(hm,pad=1.5):
+    # sample the hull outline and interior
+    hm=np.asarray(hm);c=hm.mean(0);pts=[c]
+    for a,b in zip(hm,np.roll(hm,-1,axis=0)):pts+= [a+(b-a)*t for t in np.linspace(0,1,12)]
+    for t in (0.33,0.66):pts+=[c+(h-c)*t for h in hm]
+    pts=np.array(pts);d,i=_rkd.query(pts);return bool((d<_rhw[i]+pad).any())
 def min_rect(h):
     best=None
     for a in np.deg2rad(np.arange(0,90,0.5)):
@@ -169,6 +184,7 @@ for b in B:
         if not ok:continue
     else:
         hm=hull*FT;dmin=trk.query(hm)[0].min()
+        if on_road(hm):print('  skip building',b['id'],'(on a road)');continue
         if dmin<7.0:print('  skip building',b['id'],'(%.1f m from track edge)'%dmin);continue
         corn,wd=min_rect(hm);zfl=min(float(zt(*p)[0]) for p in corn)-0.5;ze=gz+max(h,3.0);wd_=np.sort(wd)
         rise=wd_[0]*0.12 if (wd_[0]<=26 and wd_[1]/wd_[0]>=1.6 and h>=3.4) else 0.0

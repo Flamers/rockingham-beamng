@@ -9,6 +9,10 @@ All from ambientCG (https://ambientcg.com, licence https://docs.ambientcg.com/li
 |---|---|---|---|
 | Road012A | https://ambientcg.com/view?id=Road012A | track, pit, dragway and infield asphalt; terrain asphalt layer | 8.3 MB |
 | Asphalt026C | https://ambientcg.com/view?id=Asphalt026C | older public and secondary road asphalt | 9.1 MB |
+| Asphalt010 | https://ambientcg.com/view?id=Asphalt010 | track, pit, dragway and infield asphalt (v0.5.0+) | - |
+| Asphalt015 | https://ambientcg.com/view?id=Asphalt015 | older public and secondary road asphalt (v0.5.0+) | - |
+| Ground079S | https://ambientcg.com/view?id=Ground079S | dirt / gravel roads (v0.5.0+) | - |
+| Bark012 | https://ambientcg.com/view?id=Bark012 | pine trunks (v0.5.0+) | - |
 | Concrete034 | https://ambientcg.com/view?id=Concrete034 | walls (rockingham_concrete) | 3.7 MB |
 | Concrete048 | https://ambientcg.com/view?id=Concrete048 | building walls and skirts | 7.5 MB |
 | CorrugatedSteel009 | https://ambientcg.com/view?id=CorrugatedSteel009 | building roofs | 3.9 MB |
@@ -23,7 +27,7 @@ All from ambientCG (https://ambientcg.com, licence https://docs.ambientcg.com/li
 - All meshes (oval surface, walls, fence, buildings) and the terrain heightmap are generated from public NC LiDAR/orthophoto data (NC Spatial Data Download and NC OneMap; NC state public data, confirm the terms of use before release) by the scripts in /scripts.
 
 - Original procedural textures: pine needle spray (alpha), building facades (office / shed / block), chain-link fence alpha. Original meshes: pines, gantries, fence posts, building trims.
-- Superseded and no longer shipped: Asphalt031, Grass004, Ground054.
+- Superseded and no longer shipped: Asphalt031, Grass004, Ground054, Road012A and Asphalt026C (replaced by Asphalt010 / Asphalt015 in v0.5.0).
 
 ## Reference only (not shipped)
 Photos and satellite imagery used for tracing are not included in any shipped file.

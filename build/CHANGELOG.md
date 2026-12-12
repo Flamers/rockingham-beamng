@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.0 (2026-12-12)
+- Welded single meshes per surface (union-triangulated), pit walls follow pit lane, infield openings in inner wall, smooth oval lines, banked short tracks closed, drag staging asphalt, buildings off roads, denser pines
+
 ## 0.6.0 (2026-12-12)
 - Wider oval apron (measured), pit entry from turn 4 / exit into turn 2, connected infield road course (re-traced), per-track single meshes, one asphalt + one dirt road mesh with exact junction trimming, smoother tunnel terrain
 

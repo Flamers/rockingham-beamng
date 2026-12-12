@@ -6,10 +6,10 @@
   "stations": 2570
  },
  "pit_wall_track_side": {
-  "length_ft": 1025.9313941974874
+  "length_m": 312.7039146042363
  },
  "pit_wall_infield_side": {
-  "length_ft": 1025.9313941974876
+  "length_m": 312.7039144674624
  },
  "dragway_wall_south": {
   "length_ft": 3300.2631923895055
