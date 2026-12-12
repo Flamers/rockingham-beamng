@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0 (2026-12-12)
+- Wider oval apron (measured), pit entry from turn 4 / exit into turn 2, connected infield road course (re-traced), per-track single meshes, one asphalt + one dirt road mesh with exact junction trimming, smoother tunnel terrain
+
 ## 0.5.0 (2026-12-11)
 - Fence/leaf opacityMap, bark texture, new road/gravel textures, imagery-checked gravel, 4-lane highway, verges+wider road grading, tunnel wing caps, ground vegetation, woods asphalt patches removed
 

@@ -118,9 +118,11 @@ def interp_gaps(dw,maxgap):
 from scipy.spatial import cKDTree
 _L='../build/levels/rockingham/';_r=json.load(open(_L+'roads.json'));_m=json.load(open(_L+'roads_meta.json'))
 _cut=[]
-for _a,_b in zip(_r,_m):
-    if _b['name'] in ('pit_entrance','pit_exit'):
-        _xy=np.array([n[:2] for n in _a]);_cut.append((np.concatenate([np.linspace(u,v,40) for u,v in zip(_xy[:-1],_xy[1:])]),_b['width_m']/2+3.0))
+_pc=np.load('../build/pit_connectors.npz')      # planned entry/exit (phase_b3): the wall is only opened where these meet the track (first / last 45 m), not along the parallel run
+for _n,_end in (('pit_entrance',0),('pit_exit',-1)):
+    _xy=_pc[_n+'_xy'];_s=np.r_[0,np.cumsum(np.hypot(*np.diff(_xy,axis=0).T))]
+    _m_=(_s<45) if _end==0 else (_s>_s[-1]-45)
+    _xy=_xy[_m_];_cut.append((np.concatenate([np.linspace(u,v,40) for u,v in zip(_xy[:-1],_xy[1:])]),_pc[_n+'_w'].max()/2+3.0))
 _trees=[(cKDTree(c),w) for c,w in _cut]
 def keep_segments(xy):
     """yield index slices of xy (metres) that are not within a pit access-road corridor"""

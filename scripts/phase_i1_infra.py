@@ -13,7 +13,16 @@ def newmesh():
     m=Mesh()
     for k in MATS:m.t.setdefault(k,[])
     return m
-Mm=newmesh();M2=newmesh();ML=newmesh()
+GROUPS=['oval_none','track_infield','track_short','track_drag','track_pit','roads_asphalt','roads_dirt','verges']
+GM={g:newmesh() for g in GROUPS};M2=newmesh();ML=newmesh()
+GMAT={'track_infield':'rockingham_asphalt','track_short':'rockingham_asphalt','track_drag':'rockingham_asphalt','track_pit':'rockingham_asphalt','roads_asphalt':'rockingham_asphalt_old','roads_dirt':'rockingham_dirt_road','verges':'rockingham_cap'}
+def group_of(R):
+    n=R['name']
+    if n.startswith('infield_course'):return 'track_infield'
+    if n.startswith('south_short_tracks') or n=='short_track_link':return 'track_short'
+    if n=='dragway':return 'track_drag'
+    if n.startswith('pit_'):return 'track_pit'
+    return 'roads_dirt' if R['surface']=='dirt' else 'roads_asphalt'
 def strip(M,mat,A,B,hint,tile=3.0):
     """quad strip between 3D polylines A and B (n,3); triangles oriented so the normal agrees with hint (3,)"""
     A=np.asarray(A,float);B=np.asarray(B,float);n=len(A)
@@ -49,9 +58,61 @@ def runs(ok,minlen=4):
             i=j
         else:i+=1
     return out
+# ---- junction patches: a flat disc where two or more ribbon ends meet, so the differently-angled end caps leave no wedge gaps
+def disc(M,mat,c,z,r,n=18):
+    ang=np.linspace(0,2*np.pi,n,endpoint=False);ring=np.c_[c[0]+r*np.cos(ang),c[1]+r*np.sin(ang),np.full(n,z)]
+    Vv=np.vstack([[c[0],c[1],z],ring]);T=np.array([(0,1+i,1+(i+1)%n) for i in range(n)])
+    UV=np.c_[(Vv[:,0]-c[0])/3.0+.5,(Vv[:,1]-c[1])/3.0+.5];M.add(mat,Vv,UV,T[:,[0,2,1]])
+_ep=[(i,e,R['xy'][e]) for i,R in enumerate(RIB) for e in (0,-1)]
+_ek=cKDTree(np.array([p for _,_,p in _ep]));_np=0;_done=set()
+for k,(i,e,p) in enumerate(_ep):
+    if k in _done or RIB[i]['surface']=='dirt':continue
+    nb_=[j for j in _ek.query_ball_point(p,1.5) if _ep[j][0]!=i and RIB[_ep[j][0]]['surface']!='dirt']
+    if not nb_:continue
+    grp_=[k]+nb_;_done.update(grp_)
+    r_=max(float(RIB[_ep[j][0]]['w'][_ep[j][1]]) for j in grp_)/2*0.98;zc=float(np.mean([RIB[_ep[j][0]]['z'][_ep[j][1]] for j in grp_]))
+    disc(GM[group_of(RIB[i])],GMAT[group_of(RIB[i])],p,zc+0.0,r_);_np+=1
+print('junction patches',_np)
+# ---- dirt / gravel roads stop exactly at the edge of any asphalt surface (road, track or the oval band) instead of running underneath it
+asp=[R for R in RIB if R['surface']!='dirt']
+ak=[];ah=[]
+for R in asp:
+    seg=IP._arc(R['xy']);k=np.arange(0,seg[-1]+0.01,0.75);ak.append(np.c_[np.interp(k,seg,R['xy'][:,0]),np.interp(k,seg,R['xy'][:,1])]);ah.append(np.interp(k,seg,R['w'])/2)
+ak=np.vstack(ak);ah=np.concatenate(ah);akd2=cKDTree(ak);HWMAX=float(ah.max())
+from matplotlib.path import Path as _P
+bandP=_P(np.vstack([V[:,0,:2],V[::-1,-1,:2]]))
+def sdist(p):
+    """signed distance to the nearest asphalt surface: negative inside"""
+    p=np.atleast_2d(p);d,i=akd2.query(p,k=8);sd=(d-ah[i]).min(1)
+    # oval band: distance to the band outline when outside, negative inside
+    inb=bandP.contains_points(p)
+    return np.where(inb,-1.0,sd)
+def trim_dirt(R):
+    xy,z,w,cam=R['xy'],R['z'],R['w'],R['cam'];seg=IP._arc(xy);k=np.unique(np.r_[np.arange(0,seg[-1],1.0),seg[-1]])
+    P=np.c_[np.interp(k,seg,xy[:,0]),np.interp(k,seg,xy[:,1])];Z=np.interp(k,seg,z);Wd=np.interp(k,seg,w);C=np.interp(k,seg,cam)
+    f=sdist(P);out=f>0.05;pieces=[];i=0
+    while i<len(k):
+        if not out[i]:i+=1;continue
+        j=i
+        while j<len(k) and out[j]:j+=1
+        a,b=i,j                                                       # outside samples a..b-1; refine ends to the boundary
+        Pp=[P[q] for q in range(a,b)];Zp=[Z[q] for q in range(a,b)];Wp=[Wd[q] for q in range(a,b)];Cp=[C[q] for q in range(a,b)]
+        if a>0:
+            t=(0.05-f[a-1])/(f[a]-f[a-1]);t=np.clip(t,0,1);e=P[a-1]+t*(P[a]-P[a-1]);Pp.insert(0,e-(P[a]-P[a-1])*0.2);Zp.insert(0,Z[a]-0.02);Wp.insert(0,Wd[a]);Cp.insert(0,C[a])
+        if b<len(k):
+            t=(0.05-f[b])/(f[b-1]-f[b]);t=np.clip(t,0,1);e=P[b]+t*(P[b-1]-P[b]);Pp.append(e+(P[b]-P[b-1])*0.2);Zp.append(Z[b-1]-0.02);Wp.append(Wd[b-1]);Cp.append(C[b-1])
+        if len(Pp)>=3 and np.hypot(*(Pp[-1]-Pp[0]))>=2.5:pieces.append(dict(R,xy=np.array(Pp),z=np.array(Zp),w=np.array(Wp),cam=np.array(Cp)))
+        i=j
+    return pieces
+RIB2=[]
+for R in RIB:
+    if R['surface']=='dirt':RIB2+=trim_dirt(R)
+    else:RIB2.append(R)
+print('dirt roads trimmed to asphalt edges: %d ribbons -> %d pieces'%(sum(R['surface']=='dirt' for R in RIB),sum(R['surface']=='dirt' for R in RIB2)))
+RIB_ALL=RIB;RIB=RIB2
 NL=0
 for i,R in enumerate(RIB):
-    xy=R['xy'];t=tang(xy);nl=np.c_[-t[:,1],t[:,0]];hw=R['w'][:,None]/2;z=R['z'];cam=R['cam'];mat='rockingham_dirt_road' if R['surface']=='dirt' else ('rockingham_asphalt_old' if R['region'] in ('public_road','imagery_roads','tunnel_link') else 'rockingham_asphalt')
+    xy=R['xy'];t=tang(xy);nl=np.c_[-t[:,1],t[:,0]];hw=R['w'][:,None]/2;z=R['z'];cam=R['cam'];grp=group_of(R);mat=GMAT[grp];Mm=GM[grp]
     zr=z-cam*hw[:,0];zl=z+cam*hw[:,0]
     Aa=np.c_[xy-nl*hw,zr];Bb=np.c_[xy+nl*hw,zl]
     strip(Mm,mat,Aa,Bb,(0,0,1))
@@ -63,7 +124,7 @@ for i,R in enumerate(RIB):
         out=E_[:,:2]+sg_*nl*1.4;zo_=IP.zsamp(Zf,out[:,0],out[:,1])+0.02
         zo_=np.maximum(np.minimum(zo_,zE_+0.35),zE_-0.6)       # never a wall: cap the climb / drop
         okv=clear_of_others(i,out,0.3)&clear_of_others(i,E_[:,:2]+sg_*nl*0.4,0.3);okv[:3]=False;okv[-3:]=False
-        for sl in runs(okv,3):strip(Mm,'rockingham_cap',E_[sl],np.c_[out[sl],zo_[sl]],(0,0,1),tile=3.0)
+        for sl in runs(okv,3):strip(GM['verges'],'rockingham_cap',E_[sl],np.c_[out[sl],zo_[sl]],(0,0,1),tile=3.0)
     # ---- lane lines on asphalt roads
     if R['surface']!='asphalt' or R['w'].mean()<5.0 or R['name'].startswith('pit_stall'):continue
     lines=[(-1,0.35,'rockingham_line_white',0.13),(1,0.35,'rockingham_line_white',0.13)]
@@ -84,9 +145,12 @@ for i,R in enumerate(RIB):
         for sl in runs(ok,2 if dashed else 4):
             cc=c[sl];nn=nl[sl];lz=zc[sl]
             lstrip(ML,lm,np.c_[cc-nn*lw/2,lz],np.c_[cc+nn*lw/2,lz]);NL+=1
-Vr,UVr,Tr=Mm.arrays()
-write_dae(SRC+'rockingham_roads.dae','rockingham_roads',Vr,UVr,Tr);write_dae(SRC+'rockingham_roads_collision.dae','Colmesh-1',Vr,UVr,Tr)
-print('road ribbons',len(RIB),'tris',sum(len(t) for t in Tr.values()),'line runs',NL)
+for g in GROUPS[1:]:
+    Vr,UVr,Tr=GM[g].arrays();nm_='rockingham_'+g
+    write_dae(SRC+nm_+'.dae',nm_,Vr,UVr,Tr);write_dae(SRC+nm_+'_collision.dae','Colmesh-1',Vr,UVr,Tr)
+    print('  mesh %-14s materials %s tris %d'%(g,[m for m in Tr if len(Tr[m])],sum(len(t) for t in Tr.values())))
+Tr={'x':[]}
+print('road ribbons',len(RIB),'line runs',NL)
 # ------------------------------------------------------------ oval lines (follow the mesh columns exactly)
 S,NC,_=V.shape;d_out,d_in,d_toe=OV['d_out'],OV['d_in'],OV['d_toe'];wdt=d_in-d_out
 def colpt(frac):
@@ -164,7 +228,8 @@ for T in TUN:
     op=np.nonzero(~cov&~inb)[0]
     if len(op)>=2:
         for sgn in (1,-1):
-            for l0,l1 in ((hwI+WT-0.05,hwI+WT+1.0),(hwI+WT+1.0,6.2)):
+            for l0,l1 in ((hwI+WT-0.05,hwI+WT+1.0),(hwI+WT+1.0,6.2)):   # blend zone of the terrain beyond is graded by IP.carve_tunnels (3.2 m)
+
                 z0=IP.zsamp(Zo,*(xy[op]+nl*sgn*l0).T)+(0.03 if l0<5 else 0.0);z1=IP.zsamp(Zo,*(xy[op]+nl*sgn*l1).T)+(0.03 if l1<5 else -0.02)
                 strip(M2,'rockingham_cap',np.c_[xy[op]+nl*sgn*l0,z0],np.c_[xy[op]+nl*sgn*l1,z1],(0,0,1),tile=4.0)
 Vt,UVt,Tt=M2.arrays()

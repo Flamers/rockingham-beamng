@@ -23,17 +23,20 @@ def circ_fill(w,maxgap=400):
 def circ_smooth(w,med,sig):
     return gaussian_filter1d(median_filter(w,med,mode='wrap'),sig,mode='wrap')
 WR=np.load('wall_rings.npz');d_out=circ_smooth(circ_fill(WR['outer_d']),121,90)
-mos=np.load('ortho/mosaic_2ft.npy',mmap_mode='r');ds=np.arange(10,80,1.0);d_ap=np.zeros(S)
+mos=np.load('ortho/mosaic_2ft.npy',mmap_mode='r');ds=np.arange(10,130,1.0);d_ap=np.zeros(S)
 chan=[np.asarray(mos[...,k]).astype('f4') for k in range(3)]
 for i in range(S):
     x=X[i]+ds*nx[i];y=Y[i]+ds*ny[i];r=(3800-y)/2;c=(x+7200)/2
     rgb=np.stack([map_coordinates(ch,[r,c],order=1) for ch in chan],-1)/255.;V=rgb.max(1);Sa=(V-rgb.min(1))/np.maximum(V,1e-3)
-    grey=(Sa<0.14)&(V>0.3)&(np.abs(rgb[:,0]-rgb[:,2])<0.05)
+    grey=(Sa<0.09)&(V>0.35)&(np.abs(rgb[:,0]-rgb[:,2])<0.05)
     gl=np.convolve(grey.astype(float),np.ones(5)/5,'same')>0.5      # tolerate lane paint / small gaps
     j=0
     while j<len(ds)-1 and gl[j]:j+=1
     d_ap[i]=ds[j]
-d_in=gaussian_filter1d(np.clip(circ_smooth(d_ap,201,110),34,48),60,mode='wrap')
+# the old version clipped the measured apron end to 48 ft, which made the apron far too narrow. Stations where the grey run never ends (infield pavement continues
+# straight on) or ends at the very start are unreliable: they are filled from their neighbours. The LiDAR profile only reaches +-70 ft, so that is the ceiling.
+d_ap=np.where((d_ap>=100)|(d_ap<=30),np.nan,d_ap);d_ap=circ_fill(d_ap)
+d_in=gaussian_filter1d(np.clip(circ_smooth(d_ap,201,110),50,69),60,mode='wrap')
 # --- low-pass the two edges as closed XY curves with a pass-band for the low harmonics (keeps the D shape / size, removes bumps)
 def fsm(P,k0=4.0,w=9.0):
     F=np.fft.rfft(P,axis=0);k=np.arange(F.shape[0]).astype(float);H=np.exp(-(np.maximum(k-k0,0)/w)**2);return np.fft.irfft(F*H[:,None],n=len(P),axis=0)
@@ -43,6 +46,7 @@ d_out=((E_out-M0)*NN).sum(1);d_in=((E_in-M0)*NN).sum(1)
 # toe of the banking (where the apron starts): used for the white apron line
 d_toe=gaussian_filter1d(median_filter(d[jt].astype(float),121,mode='wrap'),90,mode='wrap')
 d_toe=np.clip(d_toe,d_out+4,d_in-3)
+print('apron end d_in ft: min %.0f median %.0f max %.0f -> width beyond toe %.1f m median'%(d_in.min(),np.median(d_in),d_in.max(),np.median(d_in-d_toe)*0.3048))
 print('outer wall d %.1f..%.1f  apron end d %.1f..%.1f  toe %.1f..%.1f'%(d_out.min(),d_out.max(),d_in.min(),d_in.max(),d_toe.min(),d_toe.max()))
 np.savez('edge_curves.npz',d_out=d_out,d_in=d_in,d_toe=d_toe)
 NC=44;u=np.linspace(0,1,NC)

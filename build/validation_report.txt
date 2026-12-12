@@ -1,5 +1,5 @@
-version 0.5.0
-PASS items.level.json: 108 lines, one JSON object per line, all with class
+version 0.6.0
+PASS items.level.json: 148 lines, one JSON object per line, all with class
 PASS object names unique
 PASS every __parent resolves to a SimGroup
 PASS MissionGroup present
@@ -7,7 +7,13 @@ PASS terrain file exists
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_oval.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_walls.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_fence.dae
-PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_roads.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_track_infield.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_track_short.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_track_drag.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_track_pit.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_roads_asphalt.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_roads_dirt.dae
+PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_verges.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_tunnels.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_gantries.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/rockingham_lines.dae
@@ -49,13 +55,6 @@ PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_34.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_35.dae
 PASS TSStatic shape exists: /levels/rockingham/art/shapes/bld_36.dae
 PASS DecalRoad oval_ai_line: nodes [x,y,z,width]
-PASS DecalRoad infield_course_00: nodes [x,y,z,width]
-PASS DecalRoad infield_course_01: nodes [x,y,z,width]
-PASS DecalRoad infield_course_02: nodes [x,y,z,width]
-PASS DecalRoad infield_course_03: nodes [x,y,z,width]
-PASS DecalRoad infield_course_04: nodes [x,y,z,width]
-PASS DecalRoad infield_course_05: nodes [x,y,z,width]
-PASS DecalRoad infield_course_06: nodes [x,y,z,width]
 PASS DecalRoad south_short_tracks_00: nodes [x,y,z,width]
 PASS DecalRoad south_short_tracks_01: nodes [x,y,z,width]
 PASS DecalRoad dragway_lane_A: nodes [x,y,z,width]
@@ -101,6 +100,47 @@ PASS DecalRoad south_apron_ring_road: nodes [x,y,z,width]
 PASS DecalRoad short_track_link: nodes [x,y,z,width]
 PASS DecalRoad short_track_south_road: nodes [x,y,z,width]
 PASS DecalRoad dragway_parking_road_E: nodes [x,y,z,width]
+PASS DecalRoad infield_course_00: nodes [x,y,z,width]
+PASS DecalRoad infield_course_01: nodes [x,y,z,width]
+PASS DecalRoad infield_course_02: nodes [x,y,z,width]
+PASS DecalRoad infield_course_03: nodes [x,y,z,width]
+PASS DecalRoad infield_course_04: nodes [x,y,z,width]
+PASS DecalRoad infield_course_05: nodes [x,y,z,width]
+PASS DecalRoad infield_course_06: nodes [x,y,z,width]
+PASS DecalRoad infield_course_07: nodes [x,y,z,width]
+PASS DecalRoad infield_course_08: nodes [x,y,z,width]
+PASS DecalRoad infield_course_09: nodes [x,y,z,width]
+PASS DecalRoad infield_course_10: nodes [x,y,z,width]
+PASS DecalRoad infield_course_11: nodes [x,y,z,width]
+PASS DecalRoad infield_course_12: nodes [x,y,z,width]
+PASS DecalRoad infield_course_13: nodes [x,y,z,width]
+PASS DecalRoad infield_course_14: nodes [x,y,z,width]
+PASS DecalRoad infield_course_15: nodes [x,y,z,width]
+PASS DecalRoad infield_course_16: nodes [x,y,z,width]
+PASS DecalRoad infield_course_17: nodes [x,y,z,width]
+PASS DecalRoad infield_course_18: nodes [x,y,z,width]
+PASS DecalRoad infield_course_19: nodes [x,y,z,width]
+PASS DecalRoad infield_course_20: nodes [x,y,z,width]
+PASS DecalRoad infield_course_21: nodes [x,y,z,width]
+PASS DecalRoad infield_course_22: nodes [x,y,z,width]
+PASS DecalRoad infield_course_23: nodes [x,y,z,width]
+PASS DecalRoad infield_course_24: nodes [x,y,z,width]
+PASS DecalRoad infield_course_25: nodes [x,y,z,width]
+PASS DecalRoad infield_course_26: nodes [x,y,z,width]
+PASS DecalRoad infield_course_27: nodes [x,y,z,width]
+PASS DecalRoad infield_course_28: nodes [x,y,z,width]
+PASS DecalRoad infield_course_29: nodes [x,y,z,width]
+PASS DecalRoad infield_course_30: nodes [x,y,z,width]
+PASS DecalRoad infield_course_31: nodes [x,y,z,width]
+PASS DecalRoad infield_course_32: nodes [x,y,z,width]
+PASS DecalRoad infield_course_33: nodes [x,y,z,width]
+PASS DecalRoad infield_course_34: nodes [x,y,z,width]
+PASS DecalRoad infield_course_35: nodes [x,y,z,width]
+PASS DecalRoad infield_course_36: nodes [x,y,z,width]
+PASS DecalRoad infield_course_37: nodes [x,y,z,width]
+PASS DecalRoad infield_course_38: nodes [x,y,z,width]
+PASS DecalRoad infield_course_39: nodes [x,y,z,width]
+PASS DecalRoad infield_course_40: nodes [x,y,z,width]
 PASS road material defined: rockingham_clear
 PASS default spawn exists
 PASS spawn spawns_startfinish has SpawnSphere + preview
@@ -210,12 +250,19 @@ PASS bld_35.dae: base00>start01, 28 tris, nodes ['bld_35_a2', 'Colmesh-1']
 PASS bld_36.dae: base00>start01, 28 tris, nodes ['bld_36_a2', 'Colmesh-1']
 PASS rockingham_fence.dae: base00>start01, 64384 tris, nodes ['rockingham_fence_a2', 'Colmesh-1']
 PASS rockingham_gantries.dae: base00>start01, 504 tris, nodes ['rockingham_gantries_a2', 'Colmesh-1']
-PASS rockingham_lines.dae: base00>start01, 91882 tris, nodes ['rockingham_lines_a2']
+PASS rockingham_lines.dae: base00>start01, 79826 tris, nodes ['rockingham_lines_a2']
 PASS rockingham_oval.dae: base00>start01, 336670 tris, nodes ['rockingham_oval_a2', 'Colmesh-1']
 PASS rockingham_roads.dae: base00>start01, 300644 tris, nodes ['rockingham_roads_a2', 'Colmesh-1']
+PASS rockingham_roads_asphalt.dae: base00>start01, 107712 tris, nodes ['rockingham_roads_asphalt_a2', 'Colmesh-1']
+PASS rockingham_roads_dirt.dae: base00>start01, 53832 tris, nodes ['rockingham_roads_dirt_a2', 'Colmesh-1']
 PASS rockingham_startline.dae: base00>start01, 138 tris, nodes ['rockingham_startline_a2']
-PASS rockingham_tunnels.dae: base00>start01, 12516 tris, nodes ['rockingham_tunnels_a2', 'Colmesh-1']
-PASS rockingham_walls.dae: base00>start01, 75576 tris, nodes ['rockingham_walls_a2', 'Colmesh-1']
+PASS rockingham_track_drag.dae: base00>start01, 12912 tris, nodes ['rockingham_track_drag_a2', 'Colmesh-1']
+PASS rockingham_track_infield.dae: base00>start01, 12960 tris, nodes ['rockingham_track_infield_a2', 'Colmesh-1']
+PASS rockingham_track_pit.dae: base00>start01, 7200 tris, nodes ['rockingham_track_pit_a2', 'Colmesh-1']
+PASS rockingham_track_short.dae: base00>start01, 11784 tris, nodes ['rockingham_track_short_a2', 'Colmesh-1']
+PASS rockingham_tunnels.dae: base00>start01, 12508 tris, nodes ['rockingham_tunnels_a2', 'Colmesh-1']
+PASS rockingham_verges.dae: base00>start01, 127992 tris, nodes ['rockingham_verges_a2', 'Colmesh-1']
+PASS rockingham_walls.dae: base00>start01, 74952 tris, nodes ['rockingham_walls_a2', 'Colmesh-1']
 PASS rockingham_pine.dae: base00>start01, 336 tris, nodes ['rockingham_pine_a2']
 PASS rockingham_pine2.dae: base00>start01, 360 tris, nodes ['rockingham_pine2_a2']
 PASS rockingham_shrub.dae: base00>start01, 22 tris, nodes ['rockingham_shrub_a2']
@@ -263,7 +310,7 @@ PASS material texture exists: /levels/rockingham/art/textures/rockingham_shrub.c
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_shrub.data_o.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_tuft.color.png
 PASS material texture exists: /levels/rockingham/art/textures/rockingham_tuft.data_o.png
-PASS forest4: 71848 items, type/pos/rotationMatrix/scale
+PASS forest4: 72291 items, type/pos/rotationMatrix/scale
 PASS forest shapes exist
 
 OVERALL: PASS

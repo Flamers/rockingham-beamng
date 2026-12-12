@@ -5,7 +5,7 @@ out=a[0];cam=[float(v) for v in a[1:4]];tgt=[float(v) for v in a[4:7]];ortho=flo
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import os
 D='C:/Users/matt/Documents/GitHub/rockingham-beamng/build/art_src/'
-for f in ['rockingham_oval_surface','rockingham_walls','rockingham_fence','rockingham_roads','rockingham_tunnels','rockingham_lines','rockingham_gantries']+os.environ.get('EXTRA','').split(','):
+for f in ['rockingham_oval_surface','rockingham_walls','rockingham_fence','rockingham_track_infield','rockingham_track_short','rockingham_track_drag','rockingham_track_pit','rockingham_roads_asphalt','rockingham_roads_dirt','rockingham_verges','rockingham_tunnels','rockingham_lines','rockingham_gantries']+os.environ.get('EXTRA','').split(','):
     p=D+f+'.dae'
     if os.path.exists(p):
         try:bpy.ops.wm.collada_import(filepath=p)

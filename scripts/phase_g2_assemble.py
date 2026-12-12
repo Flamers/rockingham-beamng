@@ -41,7 +41,7 @@ for old in glob.glob(SH+'*.dae'):
     b=os.path.basename(old)
     if not os.path.exists(SRC+b) and b in('rockingham_startline.dae',):shutil.copy(old,SRC+b)
 jobs=[('rockingham_oval_surface','rockingham_oval_collision','rockingham_oval'),('rockingham_walls','rockingham_walls_collision','rockingham_walls'),
-      ('rockingham_fence','rockingham_fence_collision','rockingham_fence'),('rockingham_roads','rockingham_roads_collision','rockingham_roads'),('rockingham_tunnels','rockingham_tunnels_collision','rockingham_tunnels'),
+      ('rockingham_fence','rockingham_fence_collision','rockingham_fence'),('rockingham_track_infield','rockingham_track_infield_collision','rockingham_track_infield'),('rockingham_track_short','rockingham_track_short_collision','rockingham_track_short'),('rockingham_track_drag','rockingham_track_drag_collision','rockingham_track_drag'),('rockingham_track_pit','rockingham_track_pit_collision','rockingham_track_pit'),('rockingham_roads_asphalt','rockingham_roads_asphalt_collision','rockingham_roads_asphalt'),('rockingham_roads_dirt','rockingham_roads_dirt_collision','rockingham_roads_dirt'),('rockingham_verges','rockingham_verges_collision','rockingham_verges'),('rockingham_tunnels','rockingham_tunnels_collision','rockingham_tunnels'),
       ('rockingham_startline',None,'rockingham_startline'),('rockingham_lines',None,'rockingham_lines'),('rockingham_gantries','rockingham_gantries_collision','rockingham_gantries')]
 BM=json.load(open(SRC+'buildings_manifest.json'))
 for f in glob.glob(SH+'bld_*.dae')+glob.glob(SH+'rockingham_buildings.dae'):os.remove(f)
@@ -72,7 +72,8 @@ def flat(nm,col,rough=1.0):
 def tex(nm,f,**kw):
     d={"name":nm,"class":"Material","mapTo":nm,"version":1.5,"Stages":[dict({"baseColorMap":P+f,"metallicFactor":0.0,"roughnessFactor":0.8},**kw),{},{},{}]};return d
 M={}
-for nm,met in (('asphalt',0),('asphalt_old',0),('cap',0),('pine_bark',0),('concrete',0),('building_wall',0),('roof',0.6),('grandstand',0.6),('dirt_road',0)):M['rockingham_'+nm]=pbr('rockingham_'+nm,met)
+GT={'asphalt':'ASPHALT','asphalt_old':'ASPHALT','dirt_road':'DIRT','cap':'GRASS','concrete':'CONCRETE'}   # groundType key: UI feature 'Ground Type' is documented, the JSON spelling is not -> UNVERIFIED
+for nm,met in (('asphalt',0),('asphalt_old',0),('cap',0),('pine_bark',0),('concrete',0),('building_wall',0),('roof',0.6),('grandstand',0.6),('dirt_road',0)):M['rockingham_'+nm]=pbr('rockingham_'+nm,met);M['rockingham_'+nm].update(({'groundType':GT[nm]} if nm in GT else {}))
 for nm_ in ('office','shed','block'):M['rockingham_facade_'+nm_]=tex('rockingham_facade_'+nm_,'rockingham_facade_'+nm_+'.color.png')
 M['rockingham_roof_flat']=flat('rockingham_roof_flat',[0.48,0.48,0.5],0.9)
 M['rockingham_startline']=tex('rockingham_startline','rockingham_startline.color.png')
@@ -148,7 +149,7 @@ A({"name":"clouds","class":"CloudLayer","coverage":0.2,"windSpeed":0.03,"windDir
 bp=json.load(open('../build/terrain_block_params.json'))
 A({"class":"TerrainBlock","name":"theTerrain","terrainFile":"/levels/rockingham/rockingham.ter","materialTextureSet":"rockingham_TerrainMaterialTextureSet","squareSize":1,"maxHeight":bp['max_height'],"screenError":16,"castShadows":True,"position":bp['position'],"rotationMatrix":I3})
 A({"class":"Forest","name":"theForest","position":[0,0,0],"rotationMatrix":I3,"scale":[1,1,1]})
-for nm,shape,coll in (('oval_surface','rockingham_oval','Collision Mesh'),('walls','rockingham_walls','Collision Mesh'),('catch_fence','rockingham_fence','Collision Mesh'),('roads','rockingham_roads','Collision Mesh'),('tunnels','rockingham_tunnels','Collision Mesh'),('gantries','rockingham_gantries','Collision Mesh'),('lane_lines','rockingham_lines','None'),('start_line','rockingham_startline','None')):
+for nm,shape,coll in (('oval_surface','rockingham_oval','Collision Mesh'),('walls','rockingham_walls','Collision Mesh'),('catch_fence','rockingham_fence','Collision Mesh'),('track_infield','rockingham_track_infield','Collision Mesh'),('track_short','rockingham_track_short','Collision Mesh'),('track_drag','rockingham_track_drag','Collision Mesh'),('track_pit','rockingham_track_pit','Collision Mesh'),('roads_asphalt','rockingham_roads_asphalt','Collision Mesh'),('roads_dirt','rockingham_roads_dirt','Collision Mesh'),('verges','rockingham_verges','Collision Mesh'),('tunnels','rockingham_tunnels','Collision Mesh'),('gantries','rockingham_gantries','Collision Mesh'),('lane_lines','rockingham_lines','None'),('start_line','rockingham_startline','None')):
     A({"class":"TSStatic","name":nm,"shapeName":f"/levels/rockingham/art/shapes/{shape}.dae","position":[0,0,0],"rotationMatrix":I3,"scale":[1,1,1],"collisionType":coll,"decalType":coll,"isRenderEnabled":True})
 for b_ in BM:
     A({"class":"TSStatic","name":'building_%02d'%b_['id']+('_stand' if b_['stand'] else ''),"shapeName":f"/levels/rockingham/art/shapes/{b_['name']}.dae","position":[round(b_['pos'][0],3),round(b_['pos'][1],3),0.0],"rotationMatrix":I3,"scale":[1,1,1],"collisionType":"Collision Mesh","decalType":"Collision Mesh","isRenderEnabled":True})
@@ -161,7 +162,7 @@ for r,m in zip(roads,meta):
     if len(r)<2 or m['region']=='infield_course' and False:continue
     surf=m.get('surface','asphalt');drv=m.get('drivable',True)
     mat={'asphalt':'rockingham_asphalt','dirt':'rockingham_dirt_road','concrete':'rockingham_concrete'}.get(surf,'rockingham_asphalt')
-    if True:mat='rockingham_clear'   # drawn by the rockingham_roads mesh; decal kept for AI/nav only
+    if True:mat='rockingham_clear'   # drawn by the rockingham_roads_*/track_* meshes; decal kept for AI/nav only
     dr=1 if (drv and m['region']!='imagery_roads') else (0.5 if drv else -1)
     A({"class":"DecalRoad","name":m['name'],"material":mat,"nodes":[[round(x,3),round(y,3),round(z,3),round(w,2)] for x,y,z,w in r],"improvedSpline":True,"smoothness":0.5,"detail":0.1,"drivability":dr,"overObjects":False,"renderPriority":10,"textureLength":8,"autoLanes":True,"oneWay":False,"hiddenInNavi":not drv});nroad+=1
 os.makedirs(L+'main',exist_ok=True);os.makedirs(L+'main/MissionGroup',exist_ok=True);open(L+'main/MissionGroup/items.level.json','w').close()

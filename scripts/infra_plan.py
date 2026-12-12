@@ -28,7 +28,8 @@ def _raw_ribbons(Z,V):
         if seg[-1]<6:continue
         k=np.linspace(0,seg[-1],max(int(seg[-1]/1.5),4))
         xy=np.c_[np.interp(k,seg,P[:,0]),np.interp(k,seg,P[:,1])];w=np.interp(k,seg,W)
-        xy=np.c_[gaussian_filter1d(xy[:,0],3,mode='nearest'),gaussian_filter1d(xy[:,1],3,mode='nearest')]
+        xy0=xy.copy();xy=np.c_[gaussian_filter1d(xy[:,0],3,mode='nearest'),gaussian_filter1d(xy[:,1],3,mode='nearest')]
+        xy[0]=xy0[0];xy[-1]=xy0[-1]          # the smoothing must not pull the ends back: connected roads share an exact end point
         z=gaussian_filter1d(zsamp(Zs,xy[:,0],xy[:,1]),4,mode='nearest')
         keep=~band.contains_points(xy)
         best=(0,0);i=0
@@ -108,34 +109,53 @@ def _junctions(rib,V,Lb=18.0):
             s_end=_arc(xy)[::-1];s_end=s_end.max()-_arc(xy);s_end=_arc(xy)[-1]-_arc(xy)
             wb=sstep(1-s_end/Lb)
             z=z*(1-wb)+zq*wb;w=w*(1+fl*wb);cam=cam*(1-wb)
-            xy=np.c_[gaussian_filter1d(xy[:,0],2.0,mode='nearest'),gaussian_filter1d(xy[:,1],2.0,mode='nearest')]
+            xyb=xy.copy();xy=np.c_[gaussian_filter1d(xy[:,0],2.0,mode='nearest'),gaussian_filter1d(xy[:,1],2.0,mode='nearest')];xy[0]=xyb[0];xy[-1]=xyb[-1]      # smoothing must not pull the ends back
             if end==0:xy,z,w,cam=xy[::-1],z[::-1],w[::-1],cam[::-1]
             R['xy'],R['z'],R['w'],R['cam']=xy,z,w,cam
     print('junction ends joined:',nj)
+PIT_ENTRY_ST=95;PIT_EXIT_ST=1150      # oval stations: entry leaves the track under turn 4 by the second tunnel, exit merges in turn 2
 def _pit_connectors(rib,V):
-    """replace pit_entrance / pit_exit by a smooth curve from the end of the pit lane to the inner edge of the oval, arriving along the direction of travel"""
+    """Rebuild pit entrance / exit. Entry: leaves the oval's inner edge at PIT_ENTRY_ST (turn 4, by tunnel 2) and runs along the infield side of the track to the upstream
+    end of pit road. Exit: leaves the downstream end of pit road and eases back onto the track at PIT_EXIT_ST (turn 2), arriving along the direction of travel.
+    Travel direction = increasing station (counter-clockwise)."""
     byn={R['name']:R for R in rib}
     if 'pit_road_lane' not in byn:return
-    lane=byn['pit_road_lane'];E1=V[:,-1,:];ekd=cKDTree(E1[:,:2]);S=len(V)
+    lane=byn['pit_road_lane'];E1=V[:,-1,:];S=len(V);ekd=cKDTree(E1[:,:2])
+    into=V[:,0,:2]-V[:,-1,:2];into/=np.linalg.norm(into,axis=1,keepdims=True)       # unit vector from the inner edge into the band
     for nm in ('pit_entrance','pit_exit'):
-        if nm not in byn:continue
-        C=byn[nm];ends=[C['xy'][0],C['xy'][-1]]
-        dl=[np.hypot(*(lane['xy']-e).T).min() for e in ends]
-        ilane=int(np.argmin(dl));itrack=1-ilane;qtrack=ends[itrack]
-        # lane end nearest to the connector
-        le=0 if np.hypot(*(lane['xy'][0]-ends[ilane]))<np.hypot(*(lane['xy'][-1]-ends[ilane])) else -1
-        L0=lane['xy'][le];tL=lane['xy'][le]-lane['xy'][le+(3 if le==0 else -4)];tL=tL/np.linalg.norm(tL)
-        lane['fixed'][0 if le==0 else 1]=True
-        d,i=ekd.query(qtrack);Qe=E1[i,:2];tdir=E1[(i+3)%S,:2]-E1[(i-3)%S,:2];tdir/=np.linalg.norm(tdir)
-        if np.dot(tdir,Qe-L0)<0:tdir=-tdir
-        inw=V[i,0,:2]-V[i,-1,:2];inw/=np.linalg.norm(inw);Qi=Qe+inw*(0.65*float(lane['w'][le])+0.2)
-        dist=np.linalg.norm(Qi-L0)
-        xy=_bezier(L0,L0+tL*0.4*dist,Qi-tdir*0.4*dist,Qi)
-        s=_arc(xy);zl=lane['z'][le];zq=E1[i,2]-0.03
-        zi=zl*(1-sstep(s/s[-1]))+zq*sstep(s/s[-1])
-        wd=np.full(len(xy),float(lane['w'][le]));wb=sstep(1-(s[-1]-s)/14.0);wd=wd*(1+0.3*wb)
-        C['xy'],C['z'],C['w'],C['cam'],C['fixed']=xy,zi,wd,np.zeros(len(xy)),[True,True]
-        print(nm,'rebuilt: length %.0f m, joins oval station %d'%(s[-1],i))
+        if nm in byn:rib.remove(byn[nm])
+    st=lambda p:int(ekd.query(p)[1])
+    sa,sb=st(lane['xy'][0]),st(lane['xy'][-1])
+    up,dn=(0,-1) if sa<sb else (-1,0)                                    # lane end indices: upstream / downstream
+    wl=float(lane['w'][up]);into_band=0.65*wl+0.2
+    def build(s0,s1,off0,off1,k_end):
+        ss=np.arange(s0,s1+1,3) if s1>=s0 else np.arange(s0,s1-1,-3)
+        if ss[-1]!=s1:ss=np.r_[ss,s1]
+        t=(ss-s0)/max(abs(s1-s0),1)
+        off=off0+(off1-off0)*sstep(t/k_end)
+        P=E1[ss,:2]-into[ss]*off[:,None]                                  # off>0 = towards the infield, off<0 = into the band
+        return P,ss
+    # ---- entry
+    L0=lane['xy'][up];sL=st(L0);offL=-float(np.dot(L0-E1[sL,:2],into[sL]))
+    P,ss=build(PIT_ENTRY_ST,sL,-into_band,offL,0.25);P=np.vstack([P[:-1],L0])
+    xy=np.c_[gaussian_filter1d(P[:,0],2.5,mode='nearest'),gaussian_filter1d(P[:,1],2.5,mode='nearest')];xy[0]=P[0];xy[-1]=L0
+    s=_arc(xy);zq=E1[ss[0],2]-0.03;zl=lane['z'][up];tt=s/s[-1]
+    z=np.r_[E1[ss[:-1],2]-0.03,zl]*(1-sstep(tt))+zl*sstep(tt)
+    z=gaussian_filter1d(z,3,mode='nearest');z[0]=zq
+    wd=np.full(len(xy),wl);wb=sstep(1-s/14.0);wd=wd*(1+0.3*wb)
+    rib.append(dict(name='pit_entrance',surface='asphalt',region='pit',xy=xy,z=z,w=wd,cam=np.zeros(len(xy)),fixed=[True,True]))
+    lane['fixed'][0 if up==0 else 1]=True
+    print('pit_entrance: %.0f m, leaves oval at station %d, joins pit road at station %d'%(s[-1],PIT_ENTRY_ST,sL))
+    # ---- exit
+    L1=lane['xy'][dn];sD=st(L1);offD=-float(np.dot(L1-E1[sD,:2],into[sD]))
+    P,ss=build(sD,PIT_EXIT_ST,offD,-into_band,0.7);P=np.vstack([L1,P[1:]])
+    xy=np.c_[gaussian_filter1d(P[:,0],2.5,mode='nearest'),gaussian_filter1d(P[:,1],2.5,mode='nearest')];xy[0]=L1
+    s=_arc(xy);zl=lane['z'][dn];zq=E1[ss[-1],2]-0.03;tt=s/s[-1]
+    z=zl*(1-sstep(tt))+np.r_[zl,E1[ss[1:],2]-0.03]*sstep(tt);z=gaussian_filter1d(z,3,mode='nearest');z[-1]=zq
+    wd=np.full(len(xy),wl);wb=sstep(1-(s[-1]-s)/14.0);wd=wd*(1+0.3*wb)
+    rib.append(dict(name='pit_exit',surface='asphalt',region='pit',xy=xy,z=z,w=wd,cam=np.zeros(len(xy)),fixed=[True,True]))
+    lane['fixed'][0 if dn==0 else 1]=True
+    print('pit_exit: %.0f m, leaves pit road at station %d, merges into turn 2 at station %d'%(s[-1],sD,PIT_EXIT_ST))
 def _dragway(rib,width=18.3):
     """one 60 ft wide strip replaces the two separate lane ribbons (a single, consistent surface)"""
     byn={R['name']:R for R in rib}
@@ -197,15 +217,15 @@ def carve_tunnels(Zt,tun):
     Zt=Zt.copy()
     for T in tun:
         xy=T['xy'];f=T['floor'];cov=T['covered'];u=T['u'];nl=np.array([-u[1],u[0]])
-        hw=TW/2+WT-0.1;bl=1.0
-        i0=int(max(xy[:,0].min()-hw-4-X0,0));i1=int(min(xy[:,0].max()+hw+4-X0+1,N));j0=int(max(xy[:,1].min()-hw-4-Y0,0));j1=int(min(xy[:,1].max()+hw+4-Y0+1,N))
+        hw=TW/2+WT-0.1;bl=3.2;fade=9.0     # lateral blend (m) and end-of-trench fade (m): the terrain eases into the trench instead of dropping off a lip
+        i0=int(max(xy[:,0].min()-(hw+bl+fade+2)-X0,0));i1=int(min(xy[:,0].max()+(hw+bl+fade+2)-X0+1,N));j0=int(max(xy[:,1].min()-(hw+bl+fade+2)-Y0,0));j1=int(min(xy[:,1].max()+(hw+bl+fade+2)-Y0+1,N))
         gx,gy=np.meshgrid(X0+np.arange(i0,i1)+.5,Y0+np.arange(j0,j1)+.5);P=np.c_[gx.ravel(),gy.ravel()]
         rel=P-xy[0];sa=rel@u;lat=rel@nl;si=np.clip(np.round(sa/0.5).astype(int),0,len(f)-1)
-        inside=(sa>=0)&(sa<=T['s'][-1])
+        Ln=T['s'][-1];ext=np.clip(1-np.maximum(np.maximum(-sa,sa-Ln),0)/fade,0,1);ext=ext*ext*(3-2*ext)        # 1 inside, fading to 0 over `fade` m past each end
         fl=f[si];cv=cov[si]
         tgt=np.where(cv,fl-0.8,fl-0.05)
-        al=np.abs(lat)
-        wt=np.where(inside,np.where(al<=hw,1.0,np.clip(1-(al-hw)/bl,0,1)),0.0).reshape(gx.shape)
+        al=np.abs(lat);lt=np.clip(1-(al-hw)/bl,0,1);lt=np.where(al<=hw,1.0,lt*lt*(3-2*lt))
+        wt=(lt*ext).reshape(gx.shape)
         sub=Zt[j0:j1,i0:i1];tz=tgt.reshape(gx.shape)
         Zt[j0:j1,i0:i1]=np.where(wt>0,np.minimum(sub,sub*(1-wt)+tz*wt),sub)
     return Zt

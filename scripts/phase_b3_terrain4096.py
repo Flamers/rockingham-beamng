@@ -30,7 +30,15 @@ foot=ndi.binary_dilation(np.array(img)>0,iterations=2)
 zt0=zt.copy();np.save('../build/terrain4096_z_orig.npy',zt0.astype('f4'))
 zt=zt-1.0*ndi.gaussian_filter(foot.astype(float),2.0)
 import importlib.util as _u;_sp=_u.spec_from_file_location('infra_plan','../scripts/infra_plan.py');IP=_u.module_from_spec(_sp);_sp.loader.exec_module(IP)
-RIB,TUN=IP.plan(zt0,V);zt=IP.carve_ribbons(zt,RIB);print('ribbons',len(RIB));zt=IP.carve_tunnels(zt,TUN)
+RIB,TUN=IP.plan(zt0,V)
+import json as _j
+_L='../build/levels/rockingham/';_rd=_j.load(open(_L+'roads.json'));_mt=_j.load(open(_L+'roads_meta.json'))
+for _R in RIB:                      # keep the AI/nav DecalRoads for the pit connectors in step with the planned geometry
+    if _R['name'] in ('pit_entrance','pit_exit'):
+        for _i,_m in enumerate(_mt):
+            if _m['name']==_R['name']:_rd[_i]=[[round(float(x),3),round(float(y),3),round(float(z),3),round(float(w),2)] for x,y,z,w in zip(_R['xy'][:,0],_R['xy'][:,1],_R['z'],_R['w'])];_m['length_m']=round(float(IP._arc(_R['xy'])[-1]),1);_m['nodes']=len(_rd[_i])
+_j.dump(_rd,open(_L+'roads.json','w'));_j.dump(_mt,open(_L+'roads_meta.json','w'),indent=1)
+np.savez('../build/pit_connectors.npz',**{R['name']+'_xy':R['xy'] for R in RIB if R['name'] in ('pit_entrance','pit_exit')},**{R['name']+'_w':R['w'] for R in RIB if R['name'] in ('pit_entrance','pit_exit')});zt=IP.carve_ribbons(zt,RIB);print('ribbons',len(RIB));zt=IP.carve_tunnels(zt,TUN)
 np.save('../build/terrain4096_z.npy',zt.astype('f4'))
 zmin,zmax=float(np.floor(zt.min())-1),float(np.ceil(zt.max())+1)
 h=np.clip((zt-zmin)/(zmax-zmin)*65535,0,65535).astype(np.uint16)
