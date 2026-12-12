@@ -39,12 +39,18 @@ roads=json.load(open(L+'roads.json'));meta=json.load(open(L+'roads_meta.json'));
 paint=Image.fromarray(np.zeros((N,N),np.uint8))
 dr=ImageDraw.Draw(paint)
 def ij(x,y):return ((x-X0),(N-(y-Y0)))        # image row 0 = north for drawing
-for r,m in zip(roads,meta):
-    v=2 if SURF_OV.get(m['name'],m.get('surface'))!='dirt' else 3
+for r,m in zip(roads,meta):                  # asphalt first ...
+    if SURF_OV.get(m['name'],m.get('surface'))=='dirt':continue
     w=max(m['width_m']*0.9,2.5)        # fallback paint stays inside the road mesh (no painted asphalt border beyond it)
     pts=[ij(n[0],n[1]) for n in r]
-    for a,b in zip(pts[:-1],pts[1:]):
-        dr.line([a,b],fill=v,width=int(round(w)))
+    for a,b in zip(pts[:-1],pts[1:]):dr.line([a,b],fill=2,width=int(round(w)))
+import os as _os
+if _os.path.exists('../build/dirt_pieces.json'):    # ... then dirt, from the pieces actually meshed (trimmed away from asphalt), never over asphalt
+    pa0=np.asarray(paint).copy()
+    for dp in json.load(open('../build/dirt_pieces.json')):
+        pts=[ij(x,y) for x,y in dp['xy']];w=max(float(np.mean(dp['w']))*0.9,2.5)
+        for a,b in zip(pts[:-1],pts[1:]):dr.line([a,b],fill=3,width=int(round(w)))
+    pn=np.asarray(paint).copy();pn[pa0==2]=2;paint=Image.fromarray(pn)
 pa=np.asarray(paint)[::-1]                    # -> row 0 south
 lab[pa==2]=2;lab[pa==3]=3
 tm=np.array(Image.open(L+'mask_track_carve_4096.png'))

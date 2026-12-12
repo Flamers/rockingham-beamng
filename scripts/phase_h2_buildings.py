@@ -176,6 +176,7 @@ def stand(M,b):
 manifest=[];info=[]
 for b in B:
     hull=np.array(b['hull']);gz=b['ground_z']*FT;h=b['height_p90_ft']*FT
+    if b['id']==11:hull=hull+np.array([20.0,-28.0])/FT      # drag-strip timing building sat on the new staging pad: moved south-east beside the strip, clear of strip, pad, approach link and roads
     isstand=b['height_p90_ft']>25 and b['rect_w_ft']>200
     cx,cy=hull.mean(0)*FT
     M=Mesh()

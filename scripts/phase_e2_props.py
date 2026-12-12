@@ -10,19 +10,20 @@ Zt=np.load('../build/terrain4096_z.npy').astype('f8')
 zt=lambda xm,ym:map_coordinates(Zt,[np.atleast_1d(ym)-Y0-.5,np.atleast_1d(xm)-X0-.5],order=1,mode='nearest')
 # ---------------- loblolly-pine model (10 m tall, unit scale): tapered trunk, bare lower bole, whorls of drooping needle-spray cards (alpha textured)
 from PIL import ImageDraw
-def needle_texture(seed=3,W=512,H=256):
-    r=np.random.default_rng(seed);S=2;im=Image.new('RGBA',(W*S,H*S),(52,86,38,0));d=ImageDraw.Draw(im)
-    d.line([(0,H*S//2),(W*S,H*S//2)],fill=(70,52,34,255),width=5)               # branch stem (u runs along the branch)
-    for x in np.linspace(20,W*S-60,28):                                         # twigs
-        for sg in (-1,1):
-            ang=np.radians(sg*r.uniform(35,70));L=r.uniform(.28,.5)*H*S*(1-0.5*x/(W*S))
-            x1,y1=x+np.cos(ang)*L*1.1,H*S/2+np.sin(ang)*L;d.line([(x,H*S/2),(x1,y1)],fill=(78,58,36,255),width=3)
-            for k in range(130):                                                 # needles along the twig
-                t=r.uniform(.05,1);px,py=x+(x1-x)*t,H*S/2+(y1-H*S/2)*t;a2=ang+np.radians(r.uniform(-50,50))+(0 if r.random()<.5 else np.pi*0)
-                l=r.uniform(34,66);c=int(r.uniform(-14,14));d.line([(px,py),(px+np.cos(a2)*l,py+np.sin(a2)*l)],fill=(58+c,98+c,40+c//2,255),width=3)
+def needle_texture(seed=3,W=256,H=256):
+    """a bottle-brush spray of pine needles radiating from the lower centre (RGBA, alpha = needles): used on small crossed tuft cards"""
+    r=np.random.default_rng(seed);S=3;im=Image.new('RGBA',(W*S,H*S),(52,86,38,0));d=ImageDraw.Draw(im)
+    cx,cy=W*S*0.5,H*S*0.62
+    for k in range(10):                                                      # short twigs the needles sit on
+        a=np.radians(r.uniform(-75,75)-90);l=r.uniform(.12,.3)*H*S;d.line([(cx,cy),(cx+np.cos(a)*l,cy+np.sin(a)*l)],fill=(74,54,34,255),width=5)
+    for k in range(560):
+        a=np.radians(r.normal(-90,62));rr=r.uniform(0.0,0.3)*H*S;bx,by=cx+np.cos(a)*rr,cy+np.sin(a)*rr
+        a2=a+np.radians(r.uniform(-18,18));l=r.uniform(.17,.4)*H*S*(1.0-0.25*abs(np.cos(a)))
+        c=int(r.uniform(-16,16));col=(54+c,96+c,38+c//2,255)
+        d.line([(bx,by),(bx+np.cos(a2)*l,by+np.sin(a2)*l)],fill=col,width=4)
     from PIL import ImageFilter
-    a_=im.split()[3].filter(ImageFilter.MaxFilter(5));im.putalpha(a_)                                  # fatten the needle clusters so the card reads as dense foliage
-    im=im.resize((W,H),Image.LANCZOS);return im
+    a_=im.split()[3].filter(ImageFilter.MaxFilter(3));im.putalpha(a_)
+    return im.resize((W,H),Image.LANCZOS)
 def pine(seed,cols):
     r=np.random.default_rng(seed);Vb=[];Tb=[];Vn=[];Tn=[];UVn=[];UVb=[]
     seg=8
@@ -33,23 +34,23 @@ def pine(seed,cols):
     for k in range(seg):
         for j in range(nz-1):
             a0=k*nz+j;a1=(k+1)*nz+j;Tb+=[(a0,a1,a1+1),(a0,a1+1,a0+1)]
-    z=r.uniform(3.4,4.3);zt=9.9
-    while z<zt:
-        f=(z-3.4)/(zt-3.4);crown=np.clip(np.sin(np.pi*min(f*1.15+0.05,1.0))**0.7,0.12,1)       # crown length profile
-        nb=int(round(6.2-2.2*f+r.uniform(-.6,.6)));ph=r.uniform(0,2*np.pi)
-        for b in range(nb):
-            phi=ph+2*np.pi*b/nb+r.uniform(-.3,.3);Lb=(0.7+2.1*crown)*r.uniform(.8,1.2);droop=r.uniform(.25,.7)*(1-0.6*f)
-            ca,sa=np.cos(phi),np.sin(phi);hw=0.55*Lb*0.5+0.15;hw*=1.5
-            pts=[(0.05,z),(Lb*.55,z+0.12-droop*.35),(Lb,z-droop)]
-            for orient in (0,1):                                               # flat card + crossed vertical card
-                base=len(Vn);wv=np.array([-sa,ca,0]) if orient==0 else np.array([0,0,1.0])
-                for si,(rr,zz) in enumerate(pts):
-                    w=hw*(1.0 if si==0 else (0.95 if si==1 else 0.6))*(1.0 if orient==0 else 0.8)
-                    for sg in (-1,1):
-                        Vn.append(np.array([rr*ca,rr*sa,zz])+wv*w*sg);UVn.append([si/2.0,0.5+0.5*sg])
-                for si in range(2):
-                    i0=base+si*2;Tn+=[(i0,i0+2,i0+3),(i0,i0+3,i0+1)]
-        z+=r.uniform(.55,.78)
+    # crown: ~26 irregular branches in the top 60 %, each carrying 2-3 needle tufts (3 crossed cards each)
+    def tuft(c,sz,yaw):
+        ca,sa=np.cos(yaw),np.sin(yaw);u=np.array([ca,sa,0.0]);w=np.array([-sa,ca,0.0]);zz=np.array([0,0,1.0])
+        for (A,B_,o) in ((u,zz,0.0),(w,zz,0.0),((u+w)/1.4142,zz,0.0)):         # two vertical cards + one near-horizontal card
+            base=len(Vn)
+            for (uu,vv) in ((-1,0),(1,0),(1,1),(-1,1)):
+                Vn.append(c+A*uu*sz*0.5+B_*(vv*sz*0.75-0.1*sz)+zz*o*sz*(vv-0.5)*0);UVn.append([(uu+1)/2,vv])
+            Tn.extend([(base,base+1,base+2),(base,base+2,base+3)])
+    nbr=24
+    for b in range(nbr):
+        f=r.beta(1.6,1.0);z=3.6+f*6.3;crown=np.clip(np.sin(np.pi*min(f*1.1+0.04,1.0))**0.8,0.15,1)
+        phi=r.uniform(0,2*np.pi);Lb=(0.7+2.2*crown)*r.uniform(.75,1.15);droop=r.uniform(.1,.55)*(1-0.5*f)
+        ca,sa=np.cos(phi),np.sin(phi);nt=3 if Lb>1.6 else 2
+        for q in range(nt):
+            t=(q+1)/nt;rr=0.05+Lb*t;zz_=z-droop*t*t+r.uniform(-.12,.12)
+            tuft(np.array([rr*ca,rr*sa,zz_]),r.uniform(1.5,2.3)*(0.7+0.5*crown),r.uniform(0,np.pi))
+    tuft(np.array([0,0,9.7]),1.3,r.uniform(0,np.pi));tuft(np.array([0,0,9.1]),1.8,r.uniform(0,np.pi))
     nb_=len(Vb);V=np.vstack([np.array(Vb),np.array(Vn)]);UV=np.vstack([np.array(UVb),np.array(UVn)])
     T={'rockingham_pine_bark':np.array(Tb),'rockingham_pine_needles':np.array(Tn)+nb_}
     return V,UV,T

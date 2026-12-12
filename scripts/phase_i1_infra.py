@@ -43,7 +43,7 @@ from shapely.ops import unary_union
 RIB,TUN=IP.plan(Zo,V)
 tang=lambda xy:(lambda t:t/(np.linalg.norm(t,axis=1,keepdims=True)+1e-9))(np.gradient(xy,axis=0))
 allpts=np.vstack([R['xy'] for R in RIB]);allhw=np.concatenate([R['w']/2 for R in RIB]);allown=np.concatenate([[i]*len(R['xy']) for i,R in enumerate(RIB)])
-akd=cKDTree(allpts)
+allt=np.vstack([tang(R['xy']) for R in RIB]);akd=cKDTree(allpts)
 def clear_of_others(i,pts,margin=0.5):
     """True where the point is not inside another ribbon's corridor"""
     ok=np.ones(len(pts),bool)
@@ -88,26 +88,65 @@ for k,(i,e,p) in enumerate(_ep):
     grp_=[k]+nb_;_done.update(grp_)
     r_=max(float(RIB[_ep[j][0]]['w'][_ep[j][1]]) for j in grp_)/2*0.98;DISCS[group_of(RIB[i])].append(disc_poly(p,r_));_np+=1
 print('junction patches',_np)
+# the two ovals of the south short track meet here; the traced centre lines stop 14 m short of each other -> bridge them
+DISCS['track_short'].append(Polygon([(20,-452.5),(44,-452.5),(44,-437),(20,-437)]))
 # ---- group polygons
 PRIO=['track_pit','track_infield','track_short','track_drag','roads_asphalt','roads_dirt']
 POLY={};HFS={}
-for g in PRIO:
+for g in PRIO[:-1]:
     rs=[R for R in RIB if group_of(R)==g]
     if not rs:continue
     qs=[q for R in rs for q in ribbon_quads(R)]+DISCS[g]
     P=unary_union(qs).buffer(0.02).buffer(-0.02)
-    if g=='track_short':P=P.buffer(1.8).buffer(-1.8)      # close the slivers between the paired banked-curve ribbons
+    if g=='track_short':P=P.buffer(7.5).buffer(-7.5)      # close the slivers between the paired banked-curve ribbons
     POLY[g]=P;HFS[g]=HF(rs)
 band_poly=shapely.make_valid(Polygon(np.vstack([V[:,0,:2],V[::-1,-1,:2]]))).buffer(0)
 ASP_ALL=unary_union([POLY[g] for g in PRIO if g!='roads_dirt' and g in POLY])
 HF_ASP=HF([R for R in RIB if R['surface']!='dirt'])
+# ---- dirt / gravel roads: drop the stretches whose edge would lie on or alongside asphalt (a duplicate traced road), then cut what is left at the asphalt edge
+_bd=np.array(shapely.segmentize(ASP_ALL.boundary,1.0).geoms[0].coords) if False else np.vstack([np.array(g.coords) for g in shapely.get_parts(shapely.segmentize(ASP_ALL.boundary,1.0))])
+_bkd=cKDTree(_bd)
+def sdist(P):
+    P=np.atleast_2d(P);ins=shapely.contains_xy(ASP_ALL,P[:,0],P[:,1]);d=_bkd.query(P)[0];return np.where(ins,-d,d)
+def trim_dirt2(R):
+    xy,z,w,cam=R['xy'],R['z'],R['w'],R['cam'];seg=IP._arc(xy);k=np.unique(np.r_[np.arange(0,seg[-1],1.0),seg[-1]])
+    P=np.c_[np.interp(k,seg,xy[:,0]),np.interp(k,seg,xy[:,1])];Z=np.interp(k,seg,z);Wd=np.interp(k,seg,w);C=np.interp(k,seg,cam)
+    ok=sdist(P)>Wd/2+0.3;out=[];i=0
+    while i<len(k):
+        if not ok[i]:i+=1;continue
+        j=i
+        while j<len(k) and ok[j]:j+=1
+        if j-i>=4:
+            Pp=P[i:j].copy();Zp=Z[i:j].copy();Wp=Wd[i:j].copy();Cp=C[i:j].copy()
+            if i>0:
+                t=Pp[0]-Pp[3];t/=np.linalg.norm(t)+1e-9;e=Pp[0]+t*(Wp[0]/2+0.6);Pp=np.vstack([e,Pp]);Zp=np.r_[Zp[0],Zp];Wp=np.r_[Wp[0],Wp];Cp=np.r_[Cp[0],Cp]
+            if j<len(k):
+                t=Pp[-1]-Pp[-4];t/=np.linalg.norm(t)+1e-9;e=Pp[-1]+t*(Wp[-1]/2+0.6);Pp=np.vstack([Pp,e]);Zp=np.r_[Zp,Zp[-1]];Wp=np.r_[Wp,Wp[-1]];Cp=np.r_[Cp,Cp[-1]]
+            out.append(dict(R,xy=Pp,z=Zp,w=Wp,cam=Cp))
+        i=j
+    return out
+DIRT=[q for R in RIB if R['surface']=='dirt' for q in trim_dirt2(R)]
+print('dirt roads: %d ribbons -> %d pieces'%(sum(R['surface']=='dirt' for R in RIB),len(DIRT)))
+json.dump([dict(xy=np.round(R['xy'],2).tolist(),w=np.round(R['w'],2).tolist()) for R in DIRT],open('../build/dirt_pieces.json','w'))
+if DIRT:POLY['roads_dirt']=unary_union([q for R in DIRT for q in ribbon_quads(R)]).buffer(0.02).buffer(-0.02);HFS['roads_dirt']=HF(DIRT)
 hi=None
 for g in PRIO:                                    # higher priority surfaces cut out of lower ones: no overlap, no z-fighting
     if g not in POLY:continue
     if g=='roads_dirt':POLY[g]=POLY[g].difference(ASP_ALL.buffer(-0.2)).difference(band_poly)
     elif hi is not None:POLY[g]=POLY[g].difference(hi)
     hi=POLY[g] if hi is None else hi.union(POLY[g])
-def tri_mesh(M,mat,poly,zfun,tile=3.0,dz=0.0,skirt=0.35,skirt_mat=None):
+# ---- terrain never above a road surface: wherever a road mesh lies, pull the terrain 7 cm below it (junction carves overlap and can leave ground poking through)
+HF_ALL=HF(RIB);nfix=0
+for _g in list(POLY)+['*']:                       # each surface group lowers the terrain under ITS OWN height field (the blended one can sit above a group's mesh)
+    _hf=HF_ALL if _g=='*' else HFS.get(_g,HF_ALL);_pl=unary_union(list(POLY.values())) if _g=='*' else POLY[_g];_all=_pl.buffer(1.5)
+    for gm in (_all.geoms if hasattr(_all,'geoms') else [_all]):
+        x0,y0,x1,y1=gm.bounds;i0=int(max(np.floor(x0-IP.X0-1),0));i1=int(min(np.ceil(x1-IP.X0+1),IP.N-1));j0=int(max(np.floor(y0-IP.Y0-1),0));j1=int(min(np.ceil(y1-IP.Y0+1),IP.N-1))
+        gx,gy=np.meshgrid(IP.X0+np.arange(i0,i1+1)+.5,IP.Y0+np.arange(j0,j1+1)+.5);m=shapely.contains_xy(gm,gx.ravel(),gy.ravel())
+        if not m.any():continue
+        P=np.c_[gx.ravel()[m],gy.ravel()[m]];zr=_hf(P)-0.07;jj,ii=np.nonzero(m.reshape(gx.shape))
+        cur=Zf[j0+jj,i0+ii];hit=cur>zr;Zf[j0+jj[hit],i0+ii[hit]]=zr[hit];nfix+=int(hit.sum())
+np.save('../build/terrain4096_z.npy',Zf.astype('f4'));print('terrain nodes lowered under road meshes:',nfix)
+def tri_mesh(M,mat,poly,zfun,tile=3.0,dz=0.0,skirt=0.35,skirt_mat=None,sub=True):
     """constrained-Delaunay triangulate a (multi)polygon, z from zfun at every vertex, planar UV, plus a skirt down the outline"""
     geoms=[g for g in (poly.geoms if hasattr(poly,'geoms') else [poly]) if g.geom_type=='Polygon' and g.area>0.5]
     nt=0;ns=0
@@ -117,7 +156,27 @@ def tri_mesh(M,mat,poly,zfun,tile=3.0,dz=0.0,skirt=0.35,skirt_mat=None):
         co=np.array([t.exterior.coords[:3] for t in tr.geoms]) if len(tr.geoms) else np.zeros((0,3,2))
         if not len(co):continue
         flat=co.reshape(-1,2);key=np.round(flat/0.002).astype(np.int64);_,ui,inv=np.unique(key,axis=0,return_index=True,return_inverse=True)
-        Pv=flat[ui];T=inv.reshape(-1,3);Zv=zfun(Pv)+dz
+        Pv=flat[ui];T=inv.reshape(-1,3)
+        if sub:                                               # a long triangle edge passing THROUGH other mesh vertices (collinear boundary points) is a T-junction crack: fan-split such triangles at those vertices
+            kdv=cKDTree(Pv)
+            for _r in range(6):
+                nt_=[];chg=False
+                for tr in T:
+                    done=False
+                    for e in range(3):
+                        i0_,i1_,ic_=tr[e],tr[(e+1)%3],tr[(e+2)%3];A_=Pv[i0_];B_=Pv[i1_];L_=np.linalg.norm(B_-A_)
+                        if L_<3.0:continue
+                        cand=[j for j in kdv.query_ball_point((A_+B_)/2,L_/2+0.05) if j not in (i0_,i1_)]
+                        if not cand:continue
+                        cp=Pv[cand];u_=(B_-A_)/L_;tt=(cp-A_)@u_;dd=np.abs((cp-A_)@np.array([-u_[1],u_[0]]));ok_=(dd<0.03)&(tt>0.02)&(tt<L_-0.02)
+                        if not ok_.any():continue
+                        ch=[cand[q] for q in np.nonzero(ok_)[0][np.argsort(tt[ok_])]];seq=[i0_]+ch+[i1_]
+                        for q in range(len(seq)-1):nt_.append((seq[q],seq[q+1],ic_))
+                        done=True;chg=True;break
+                    if not done:nt_.append(tuple(tr))
+                T=np.array(nt_)
+                if not chg:break
+        Zv=zfun(Pv)+dz
         a,b,c=Pv[T[:,0]],Pv[T[:,1]],Pv[T[:,2]];cr=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0]);T=np.where((cr<0)[:,None],T[:,[0,2,1]],T)
         M.add(mat,np.c_[Pv,Zv],Pv/tile,T);nt+=len(T)
         if skirt>0:
@@ -142,8 +201,9 @@ for T in TUN:
 vg=ASP_ALL.buffer(1.4).difference(unary_union([ASP_ALL,band_poly.buffer(1.5),POLY.get('roads_dirt',Polygon()).buffer(0.1)]+tun_polys))
 vg=vg.buffer(-0.05).buffer(0.05)
 def zverge(P):
-    ze=HF_ASP(P);zo=IP.zsamp(Zf,P[:,0],P[:,1])+0.02;return np.maximum(np.minimum(zo,ze+0.35),ze-0.6)
-nt=tri_mesh(GM['verges'],'rockingham_cap',vg,zverge,skirt=0.0);print('  verges',nt,'tris')
+    ze=HF_ASP(P);zo=IP.zsamp(Zf,P[:,0],P[:,1])+0.02;d=_bkd.query(P)[0];t=np.clip(d/1.4,0,1);z=(ze-0.03)*(1-t)+zo*t
+    return np.maximum(np.minimum(z,ze-0.03),ze-0.6)       # never above the road surface
+nt=tri_mesh(GM['verges'],'rockingham_cap',vg,zverge,skirt=0.0,sub=False);print('  verges',nt,'tris')
 RIB_ALL=RIB
 NL=0
 for i,R in enumerate(RIB):
@@ -169,6 +229,22 @@ for i,R in enumerate(RIB):
         for sl in runs(ok,2 if dashed else 4):
             cc=c[sl];nn=nl[sl];lz=hfg(cc)+0.03
             lstrip(ML,lm,np.c_[cc-nn*lw/2,lz],np.c_[cc+nn*lw/2,lz]);NL+=1
+# ---- junction markings: a white stop bar across the approaching lane of every minor road that meets a crossing road
+NSB=0
+for i,R in enumerate(RIB):
+    if R['surface']!='asphalt' or R['w'].mean()<5.0 or group_of(R)!='roads_asphalt' or IP._arc(R['xy'])[-1]<25:continue
+    xy=R['xy'];arc_=IP._arc(xy);hfg=HFS['roads_asphalt'];T_=tang(xy)
+    for e in (0,-1):
+        p=xy[e];tin=(xy[0]-xy[min(5,len(xy)-1)]) if e==0 else (xy[-1]-xy[-6]);tin=tin/(np.linalg.norm(tin)+1e-9)
+        nb=[j for j in akd.query_ball_point(p,3.0) if allown[j]!=i and RIB[allown[j]]['surface']!='dirt' and group_of(RIB[allown[j]])=='roads_asphalt']
+        perp=[j for j in nb if abs(float(np.dot(tin,allt[j])))<0.6]
+        if len(perp)<3:continue
+        hwo=float(np.max(allhw[perp]));s0=hwo+1.6
+        ta=(s0 if e==0 else arc_[-1]-s0);c=np.array([np.interp(ta,arc_,xy[:,0]),np.interp(ta,arc_,xy[:,1])]);hwl=float(np.interp(ta,arc_,R['w']))/2
+        rv=np.array([tin[1],-tin[0]]);Lb_=hwl-0.35;pts=np.array([c+rv*q for q in np.linspace(0,Lb_,5)])
+        A=pts-tin*0.25;B=pts+tin*0.25
+        lstrip(ML,'rockingham_line_white',np.c_[A,hfg(A)+0.03],np.c_[B,hfg(B)+0.03]);NSB+=1
+print('stop bars',NSB)
 for g in GROUPS[1:]:
     Vr,UVr,Tr=GM[g].arrays();nm_='rockingham_'+g
     write_dae(SRC+nm_+'.dae',nm_,Vr,UVr,Tr);write_dae(SRC+nm_+'_collision.dae','Colmesh-1',Vr,UVr,Tr)
@@ -227,7 +303,13 @@ Vg,UVg,Tg=MG.arrays();write_dae(SRC+'rockingham_gantries.dae','rockingham_gantri
 Vl,UVl,Tl=ML.arrays();write_dae(SRC+'rockingham_lines.dae','rockingham_lines',Vl,UVl,Tl)
 # ------------------------------------------------------------ tunnels
 hwI=IP.TW/2;WT=IP.WT;step=2
+bandkd=cKDTree(V.reshape(-1,3)[:,:2]);Vz=V.reshape(-1,3)[:,2]
 sm=lambda a,s:gaussian_filter1d(a,s,mode='nearest')
+def capz(pts,l):
+    zo_=IP.zsamp(Zo,*pts.T);zf_=IP.zsamp(Zf,*pts.T);t=np.clip((abs(l)-3.6)/2.2,0,1);t=t*t*(3-2*t)
+    z=zo_*(1-t)+zf_*t+0.03*(1-t)+0.02*t
+    dv,iv=bandkd.query(pts);near=dv<7.0;z=np.where(near,np.minimum(z,Vz[iv]-0.05),z)       # never above the track surface
+    return z
 for T in TUN:
     ix=np.r_[np.arange(0,len(T['xy']),step),len(T['xy'])-1];xy=T['xy'][ix];f=T['floor'][ix];roof=T['roof'][ix];cov=T['covered'][ix];inb=T['inband'][ix];u=T['u'];nl=np.array([-u[1],u[0]])
     P=lambda lat,z:np.c_[xy+(np.outer(lat,nl) if np.ndim(lat) else lat*nl),z]
@@ -236,6 +318,7 @@ for T in TUN:
     # wall tops: roof level where covered; elsewhere a smooth line 0.2 m above natural ground (never below floor+0.7)
     open_l=sm(np.maximum(zl,f+0.7),6)+0.2;open_r=sm(np.maximum(zr,f+0.7),6)+0.2
     for sgn,wo in ((1,open_l),(-1,open_r)):
+        dvb,ivb=bandkd.query(xy+nl*sgn*(hwI+WT/2));wo=np.where(dvb<5.0,np.minimum(wo,Vz[ivb]-0.04),wo)
         wtop=np.where(cov,roof+WT,wo)
         lat_in=sgn*hwI;lat_out=sgn*(hwI+WT);zb=f-0.8
         strip(M2,'rockingham_concrete',P(lat_in,zb),P(lat_in,wtop),(-sgn*nl[0],-sgn*nl[1],0))
@@ -247,19 +330,22 @@ for T in TUN:
             if len(a)<2:continue
             strip(M2,'rockingham_concrete',P(hwI+WT,roof)[a],P(-hwI-WT,roof)[a],(0,0,-1))
             strip(M2,'rockingham_concrete',P(hwI+WT,roof+WT)[a],P(-hwI-WT,roof+WT)[a],(0,0,1))
-            ob=np.array([k for k in a if not inb[k]])
-            if len(ob)>=2:
-                lats=np.linspace(5.2,-5.2,13)         # grass cap following the natural ground, wider than the carved trench
-                rows=[np.c_[xy[ob]+nl*l,IP.zsamp(Zo,*(xy[ob]+nl*l).T)+(0.03 if abs(l)<4.6 else -0.01)] for l in lats]
+            ob=np.array([k for k in a if not inb[k] and not T.get('under',np.zeros(len(inb),bool))[k]])
+            lats=np.linspace(7.0,-7.0,29)         # grass cap: over the roof it follows the natural ground, then eases down onto the carved terrain so it meets it with no gap
+            for ob_ in (np.split(ob,np.nonzero(np.diff(ob)>1)[0]+1) if len(ob) else []):      # contiguous runs only: a strip must never bridge the band
+                if len(ob_)<2:continue
+                rows=[np.c_[xy[ob_]+nl*l,capz(xy[ob_]+nl*l,l)] for l in lats]
                 for r0,r1 in zip(rows[:-1],rows[1:]):strip(M2,'rockingham_cap',r0,r1,(0,0,1),tile=4.0)
     op=np.nonzero(~cov&~inb)[0]
-    if len(op)>=2:
+    for op_ in (np.split(op,np.nonzero(np.diff(op)>1)[0]+1) if len(op) else []):
+        if len(op_)<2:continue
         for sgn in (1,-1):
-            for l0,l1 in ((hwI+WT-0.05,hwI+WT+1.0),(hwI+WT+1.0,6.2)):   # blend zone of the terrain beyond is graded by IP.carve_tunnels (3.2 m)
-
-                z0=IP.zsamp(Zo,*(xy[op]+nl*sgn*l0).T)+(0.03 if l0<5 else 0.0);z1=IP.zsamp(Zo,*(xy[op]+nl*sgn*l1).T)+(0.03 if l1<5 else -0.02)
-                strip(M2,'rockingham_cap',np.c_[xy[op]+nl*sgn*l0,z0],np.c_[xy[op]+nl*sgn*l1,z1],(0,0,1),tile=4.0)
+            for l0,l1 in ((hwI+WT-0.05,hwI+WT+1.0),(hwI+WT+1.0,7.0)):
+                P0=xy[op_]+nl*sgn*l0;P1=xy[op_]+nl*sgn*l1
+                strip(M2,'rockingham_cap',np.c_[P0,capz(P0,l0)],np.c_[P1,capz(P1,l1)],(0,0,1),tile=4.0)
 Vt,UVt,Tt=M2.arrays()
 write_dae(SRC+'rockingham_tunnels.dae','rockingham_tunnels',Vt,UVt,Tt);write_dae(SRC+'rockingham_tunnels_collision.dae','Colmesh-1',Vt,UVt,Tt)
 print('tunnel tris',sum(len(t) for t in Tt.values()),'| lines tris',sum(len(t) for t in Tl.values()))
 json.dump([dict(name=T['name'],covered_pct=float(T['covered'].mean()*100),floor_min=float(T['floor'].min()),floor_max=float(T['floor'].max())) for T in TUN],open('../build/tunnels_info.json','w'),indent=1)
+if __import__('os').environ.get('DBGP'):
+    q=np.array([[-735.5,539.0]]);print('DBG HFS drag',HFS['track_drag'](q),'HF_ALL',HF_ALL(q),'inpoly',POLY['track_drag'].contains(__import__('shapely').geometry.Point(*q[0])),'terrain',Zf[int(539-IP.Y0-.5),int(-735.5-IP.X0-.5)])

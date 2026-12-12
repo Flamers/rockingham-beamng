@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.8.0 (2026-12-12)
+- Short-track fairing+bridge, paddock link, drag timing building moved, tunnel caps/pit roof, terrain under roads, conforming long-edge fix, new pine trees, dirt trimmed, junction stop bars
+
 ## 0.7.0 (2026-12-12)
 - Welded single meshes per surface (union-triangulated), pit walls follow pit lane, infield openings in inner wall, smooth oval lines, banked short tracks closed, drag staging asphalt, buildings off roads, denser pines
 
